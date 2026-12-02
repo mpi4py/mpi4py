@@ -112,6 +112,12 @@ type = [
   "mypy",
   "ty",
 ]
+dev = [
+  {include-group = "build"},
+  {include-group = "test"},
+  {include-group = "lint"},
+  {include-group = "type"},
+]
 
 [tool.meson-python.args]
 setup = ['--vsenv']
