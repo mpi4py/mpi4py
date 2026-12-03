@@ -30,7 +30,7 @@ jobs:
           - "3.14t"
           - "3.15"
           - "3.15t"
-          - "pypy-3.11"
+          - "pypy-3.12"
         exclude:
           - os: ubuntu-26.04
             mpi: msmpi
