@@ -97,8 +97,8 @@ lint = [
 test = [
   "cffi; implementation_name == 'cpython'",
   "dill; implementation_name == 'cpython'",
-  "numpy",
-  "pyyaml",
+  "numpy; implementation_name == 'cpython'",
+  "pyyaml; implementation_name == 'cpython'",
 ]
 type = [
   {include-group = "build"},
