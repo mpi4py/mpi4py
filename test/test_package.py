@@ -93,15 +93,18 @@ class TestMPIABI(unittest.TestCase):
         module = importlib.import_module("mpi4py.MPI")
         self.mpiabi: typing.Any = importlib.import_module("mpi4py._mpiabi")
         self.sentinel = getattr(self.mpiabi._get_mpiabi, "mpiabi", None)
-        self.savedstate = (self.mpiabi.MPIABI, self.mpiabi.LIBMPI)
+        self.savedstate = (self.mpiabi.MPIABI, self.mpiabi.MPILIB)
         if os.name == "posix":
-            self.libmpi = module.__file__
+            self.dlname = module.__file__
         else:
+            abiver = module.Get_abi_version()
             vendor = module.get_vendor()[0]
-            if vendor == "Intel MPI":
-                self.libmpi = "impi.dll"
+            if abiver >= (1, 0):
+                self.dlname = "mpi_abi.dll"
+            elif vendor == "Intel MPI":
+                self.dlname = "impi.dll"
             elif vendor == "Microsoft MPI":
-                self.libmpi = "msmpi.dll"
+                self.dlname = "msmpi.dll"
 
     def tearDown(self):
         self.mpiabi._registry.pop("mpi4py.xyz", None)
@@ -109,16 +112,18 @@ class TestMPIABI(unittest.TestCase):
             self.mpiabi._get_mpiabi.mpiabi = self.sentinel
         elif hasattr(self.mpiabi._get_mpiabi, "mpiabi"):
             del self.mpiabi._get_mpiabi.mpiabi
-        self.mpiabi.MPIABI, self.mpiabi.LIBMPI = self.savedstate
+        self.mpiabi.MPIABI, self.mpiabi.MPILIB = self.savedstate
         del self.mpiabi
 
-    def testGetFromString(self):
+    def testGetFromMPIABI(self):
         mpiabi = self.mpiabi
-        libmpi = self.libmpi
-        string = mpiabi._get_mpiabi_from_libmpi(libmpi)
+        dlname = self.dlname
+        mpilib = mpiabi._ctypes_load_mpilib(dlname)
+        string = mpiabi._ctypes_query_mpiabi(mpilib)
         try:
-            libmpi = mpiabi._get_libmpi_from_mpiabi(string)
-            string = mpiabi._get_mpiabi_from_libmpi(libmpi)
+            dlname = mpiabi._mpiabi_library(string)
+            mpilib = mpiabi._ctypes_load_mpilib(dlname)
+            string = mpiabi._ctypes_query_mpiabi(mpilib)
         except RuntimeError:
             return
         mpiabi._get_mpiabi.mpiabi = None
@@ -126,16 +131,16 @@ class TestMPIABI(unittest.TestCase):
         result = mpiabi._get_mpiabi()
         self.assertEqual(result, string)
 
-    def testGetFromLibMPI(self):
+    def testGetFromMPILIB(self):
         mpiabi = self.mpiabi
-        libmpi = self.libmpi
+        dlname = self.dlname
         mpiabi._get_mpiabi.mpiabi = None
-        mpiabi.LIBMPI = libmpi
+        mpiabi.MPILIB = dlname
         result = mpiabi._get_mpiabi()
         expected = {"mpiabi", "mpich", "openmpi", "impi", "msmpi"}
         self.assertIn(result, expected)
 
-    def testString(self):
+    def testNormalizeMPIABI(self):
         mpiabi = self.mpiabi
         posix = os.name == "posix"
         for string, expected in (
@@ -146,14 +151,25 @@ class TestMPIABI(unittest.TestCase):
             ("OPEN-MPI", "openmpi"),
             ("", ""),
         ):
-            result = mpiabi._get_mpiabi_from_string(string)
+            result = mpiabi._normalize_mpiabi(string)
             self.assertEqual(result, expected)
+        os_name_save = os.name
+        try:
+            expected = {"posix": "mpich", "nt": "impi"}
+            for os_name in expected.keys():
+                os.name = os_name  # ty: ignore[invalid-assignment]
+                for string in expected.values():
+                    result = mpiabi._normalize_mpiabi(string)
+                    self.assertEqual(result, expected[os.name])
+        finally:
+            os.name = os_name_save
 
-    def testLibMPI(self):
+    def testLoadQueryMPILIB(self):
         mpiabi = self.mpiabi
-        libmpi = self.libmpi
-        result = mpiabi._get_mpiabi_from_libmpi(libmpi)
-        expected = {"mpiabi", "mpich", "openmpi", "impi", "msmpi"}
+        dlname = self.dlname
+        mpilib = mpiabi._ctypes_load_mpilib(dlname)
+        result = mpiabi._ctypes_query_mpiabi(mpilib)
+        expected = set(mpiabi._MPIABI_LIBRARY.keys())
         self.assertIn(result, expected)
 
     def testSuffix(self):
@@ -240,11 +256,18 @@ class TestMPIABI(unittest.TestCase):
                 self.assertEqual(path, ["a", "b"])
                 path = mpiabi._dlopen_path(pathstr)
                 self.assertEqual(path, ["a", "b"])
-                mode = mpiabi._dlopen_mode()
+                mode = default_mode = mpiabi._dlopen_mode()
                 modetype = int if os.name == "posix" else type(None)
                 self.assertIsInstance(mode, modetype)
                 mode = mpiabi._dlopen_mode(42)
                 self.assertEqual(mode, 42)
+                mode = mpiabi._dlopen_mode("")
+                self.assertEqual(mode, default_mode)
+                string = "\t, RTLD_LAZY | LOCAL ; LAZY : RTLD_LOCAL\n"
+                mode = mpiabi._dlopen_mode(string)
+                self.assertEqual(mode, os.RTLD_LAZY | os.RTLD_LOCAL)
+                with self.assertRaises(AttributeError):
+                    mpiabi._dlopen_mode("RTLD__FOOBAR__")
                 mpiabi._dlopen_filename("foo")
                 mpiabi._dlopen_filename("foo", 0)
             os.name = "nt"

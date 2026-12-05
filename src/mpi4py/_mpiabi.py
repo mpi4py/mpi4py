@@ -9,18 +9,18 @@ import sys
 import warnings
 
 MPIABI = None  # type: str | None
-LIBMPI = None  # type: str | list[str] | None
-LIBMPI_PATH = None  # type: str| list[str] | None
-LIBMPI_MODE = None  # type: int | None
+MPILIB = None  # type: str | list[str] | None
+MPILIB_PATH = None  # type: str| list[str] | None
+MPILIB_MODE = None  # type: int | None
 
 if os.name == "posix":  # pragma: no branch
-    _LIBMPIABI = {
+    _MPIABI_LIBRARY = {
         "mpich": ("mpi", 12),
         "openmpi": ("mpi", 40),
         "mpiabi": ("mpi_abi", 1),
     }
 else:  # pragma: no cover
-    _LIBMPIABI = {
+    _MPIABI_LIBRARY = {
         "impi": ("impi", None),
         "msmpi": ("msmpi", None),
         "mpiabi": ("mpi_abi", None),
@@ -104,6 +104,18 @@ def _dlopen_path(default=None):
 
 
 def _dlopen_mode(default=None):
+
+    def string_to_mode(string):
+        table = {ord(c): " " for c in "|,;:"}
+        modes = string.translate(table).split()
+        mode = 0
+        for entry in modes:
+            name = entry.upper().removeprefix("RTLD_")
+            mode |= getattr(os, f"RTLD_{name}")
+        return mode if modes else None
+
+    if isinstance(default, str):
+        default = string_to_mode(default)
     if default is not None:
         return default
     if sys.platform == "linux":
@@ -126,14 +138,14 @@ def _dlopen_filename(libname, version=None):
     return template.format(libname, suffix)
 
 
-def _dlopen_libmpi(libmpi=None):  # pragma: no cover
+def _ctypes_load_mpilib(dlname=None, path=None, mode=None):  # pragma: no cover
     # pylint: disable=too-many-statements
-    ct = importlib.import_module("ctypes")
+    ct = __import__("ctypes")
 
-    def dlopen(name, mode=None):
+    def dlopen_mpi(name, mode=None):
         if mode is None:
             mode = ct.DEFAULT_MODE
-        _verbose_info(f"trying to dlopen {name!r}")
+        _verbose_info(f"trying to dlopen {name or sys.executable!r}")
         lib = ct.CDLL(name, mode)
         _ = lib.MPI_Get_version
         _verbose_info(f"MPI library from {name!r}")
@@ -194,38 +206,41 @@ def _dlopen_libmpi(libmpi=None):  # pragma: no cover
         _verbose_info(f"OFI library from {ofi_library!r}")
         return lib
 
-    def libmpi_basenames():
+    def mpilib_basenames():
         if os.name == "posix":
             yield _dlopen_filename("mpi")
-        for libname, version in _LIBMPIABI.values():
+        for libname, version in _MPIABI_LIBRARY.values():
             yield _dlopen_filename(libname, version)
 
-    def libmpi_filenames(filename, path):
+    def mpilib_filenames(filename, path):
         if filename is None:
-            filenames = list(libmpi_basenames())
+            filenames = list(mpilib_basenames())
         elif isinstance(filename, (str, bytes, os.PathLike)):
             filenames = os.fsdecode(filename).split(os.pathsep)
         else:
             filenames = list(map(os.fsdecode, filename))
+        seen = set()
         for directory in path:
             for location in filenames:
                 if os.path.basename(location) == location:
                     location = os.path.join(directory, location)
                 location = os.path.expandvars(location)
                 location = os.path.expanduser(location)
-                yield location
+                if location not in seen:
+                    seen.add(location)
+                    yield location
 
     if os.name == "posix":
         try:
-            return dlopen(None)
+            return dlopen_mpi(None)
         except (OSError, AttributeError):
             pass
-    path = _dlopen_path(LIBMPI_PATH)
-    mode = _dlopen_mode(LIBMPI_MODE)
+    path = _dlopen_path(path)
+    mode = _dlopen_mode(mode)
     errors = ["cannot load MPI library"]
-    for filename in libmpi_filenames(libmpi, path):
+    for filename in mpilib_filenames(dlname, path):
         try:
-            return dlopen(filename, mode)
+            return dlopen_mpi(filename, mode)
         except OSError as exc:
             errors.append(str(exc))
         except AttributeError as exc:
@@ -233,11 +248,10 @@ def _dlopen_libmpi(libmpi=None):  # pragma: no cover
     raise RuntimeError("\n".join(errors))
 
 
-def _get_mpiabi_from_libmpi(libmpi=None):
-    lib = _dlopen_libmpi(libmpi)
-    abi_get_version = getattr(lib, "MPI_Abi_get_version", None)
+def _ctypes_query_mpiabi(mpilib):
+    abi_get_version = getattr(mpilib, "MPI_Abi_get_version", None)
     if abi_get_version:  # pragma: no cover
-        ct = importlib.import_module("ctypes")
+        ct = __import__("ctypes")
         abi_get_version.restype = ct.c_int
         abi_get_version.argtypes = [ct.POINTER(ct.c_int)] * 2
         abi_major, abi_minor = ct.c_int(0), ct.c_int(0)
@@ -248,61 +262,74 @@ def _get_mpiabi_from_libmpi(libmpi=None):
         if abi_major.value > 0:
             return "mpiabi"
     if os.name == "posix":  # pragma: no branch
-        openmpi = hasattr(lib, "ompi_mpi_comm_self")
+        openmpi = hasattr(mpilib, "ompi_mpi_comm_self")
         mpiabi = "openmpi" if openmpi else "mpich"
     else:  # pragma: no cover
-        msmpi = hasattr(lib, "MSMPI_Get_version")
+        msmpi = hasattr(mpilib, "MSMPI_Get_version")
         mpiabi = "msmpi" if msmpi else "impi"
     return mpiabi
 
 
-def _get_mpiabi_from_string(string):
+def _normalize_mpiabi(mpiabi):
     table = {ord(c): "" for c in " -_"}
-    mpiabi = string.translate(table).lower()
-    if os.name == "posix":  # pragma: no branch
+    mpiabi = mpiabi.translate(table).lower()
+    if os.name == "posix":
         if mpiabi == "impi":
             mpiabi = "mpich"
-    else:  # pragma: no cover
+    else:
         if mpiabi == "mpich":
             mpiabi = "impi"
     return mpiabi
 
 
-def _get_libmpi_from_mpiabi(mpiabi):
-    mpiabi = _get_mpiabi_from_string(mpiabi)
-    libname, version = _LIBMPIABI[mpiabi]
+def _mpiabi_library(mpiabi):
+    mpiabi = _normalize_mpiabi(mpiabi)
+    libname, version = _MPIABI_LIBRARY[mpiabi]
     return _dlopen_filename(libname, version)
 
 
 def _get_mpiabi():
     mpiabi = vars(_get_mpiabi).get("mpiabi")
-    if mpiabi is None:
-        mpiabi = MPIABI or os.environ.get("MPI4PY_MPIABI")
-        libmpi = LIBMPI or os.environ.get("MPI4PY_LIBMPI")
-        if mpiabi:
-            libmpi = _get_libmpi_from_mpiabi(mpiabi)
-        mpiabi = _get_mpiabi_from_libmpi(libmpi)
-        vars(_get_mpiabi)["mpiabi"] = mpiabi
+    if mpiabi is not None:
+        return mpiabi
+    mpiabi = MPIABI or os.environ.get("MPI4PY_MPIABI")
+    dlname = MPILIB or os.environ.get("MPI4PY_MPILIB")
+    dlname = dlname or os.environ.get("MPI4PY_LIBMPI")
+    if mpiabi and not dlname:
+        dlname = _mpiabi_library(mpiabi)
+    path = MPILIB_PATH or os.environ.get("MPI4PY_MPILIB_PATH")
+    mode = MPILIB_MODE or os.environ.get("MPI4PY_MPILIB_MODE")
+    mpilib = _ctypes_load_mpilib(dlname, path, mode)
+    mpiabi = _ctypes_query_mpiabi(mpilib)
+    vars(_get_mpiabi)["mpiabi"] = mpiabi
     return mpiabi
+
+
+try:
+    _lock = __import__("_thread").RLock()
+except ImportError:  # pragma: no cover
+    _lock = __import__("threading").RLock()
 
 
 _registry = {}  # type: dict[str, list[str]]
 
 
 def _register(module, mpiabi):
-    mpiabi = _get_mpiabi_from_string(mpiabi)
-    registered = _registry.setdefault(module, [])
-    if mpiabi not in registered:
-        registered.append(mpiabi)
+    with _lock:
+        mpiabi = _normalize_mpiabi(mpiabi)
+        registered = _registry.setdefault(module, [])
+        if mpiabi not in registered:
+            registered.append(mpiabi)
 
 
 def _get_mpiabi_suffix(module):
-    if module not in _registry:
-        return None
-    mpiabi = _get_mpiabi()
-    if mpiabi not in _registry[module]:
-        return None
-    return f".{mpiabi}" if mpiabi else ""
+    with _lock:
+        if module not in _registry:
+            return None
+        mpiabi = _get_mpiabi()
+        if mpiabi not in _registry[module]:
+            return None
+        return f".{mpiabi}" if mpiabi else ""
 
 
 class _Finder:
@@ -336,5 +363,6 @@ class _Finder:
 
 
 def _install_finder():
-    if _Finder not in sys.meta_path:
-        sys.meta_path.append(_Finder)
+    with _lock:
+        if _Finder not in sys.meta_path:
+            sys.meta_path.append(_Finder)

@@ -157,3 +157,47 @@ tasks to the `Meson`_ build system.
 
 .. _Meson: https://mesonbuild.com/
 .. _meson-python: https://meson-python.readthedocs.io/
+
+
+MPI ABI support
+---------------
+
+Published `wheels <Wheel packages_>`_ ship multiple builds of the
+:mod:`mpi4py.MPI` extension module to support multiple MPI ABIs: the
+legacy MPICH and Open MPI ABIs, and the standard MPI ABI introduced in
+MPI 5.0. At runtime, the MPI shared library is located and dynamically
+opened to query for its ABI. The package search path is then adjusted
+accordingly such that the Python import machinery finds the extension
+module matching the MPI library discovered at runtime.
+
+The MPI ABI discovery mechanism can be influenced through the
+following environment variables:
+
+.. envvar:: MPI4PY_MPIABI
+
+   Restrict the runtime discovery to a specific MPI ABI. Permissible
+   values are ``mpich``, ``openmpi``, and ``mpiabi``.
+
+.. envvar:: MPI4PY_MPILIB
+
+   Basename or full path to the MPI shared/dynamic library. Multiple
+   values can be specified using :data:`os.pathsep` as separator. If
+   specified, then :envvar:`MPI4PY_MPIABI` is ignored.
+
+.. envvar:: MPI4PY_MPILIB_PATH
+
+   Directory containing the MPI shared library. Multiple values can be
+   specified using the :data:`os.pathsep` as separator. If not
+   specified, mpi4py uses a default search path including Python's
+   site-package directories (virtual environment, user, system), the
+   default platform-specific runtime library search path, and a few
+   custom platform-specific locations.
+
+.. envvar:: MPI4PY_MPILIB_MODE
+
+   Flags influencing the dynamic loading of the MPI shared library
+   with :class:`ctypes.CDLL`. Each flag must be specified as the
+   attribute name of an `os` flag constant like :data:`~os.RTLD_LAZY`
+   and :data:`~os.RTLD_LOCAL`. Multiple values can be specified by
+   using whitespace, comma, or vertical bar characters as the
+   separator. If not specified, a platform-specific default is used.
