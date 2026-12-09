@@ -259,8 +259,8 @@ class Mutex:
         """Initialize mutex object.
 
         Args:
-            comm: Intracommunicator context.
             recursive: Whether to allow recursive acquisition.
+            comm: Intracommunicator context.
             info: Info object for RMA context creation.
 
         """
@@ -475,7 +475,7 @@ class Condition:
         else:
             self._mutex = mutex
             self._mutex_free = lambda: None
-            comm = mutex._comm  # pylint disable=protected-access
+            comm = mutex._comm
 
         null_rank, tail_rank = MPI.PROC_NULL, 0
 
