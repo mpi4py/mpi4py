@@ -901,6 +901,25 @@ class BaseTestConditionMutex(BaseTestCondition):
         self.mutex.free()
         self.condition.free()
 
+    def testInitWithBadMutexType(self):
+        with self.assertRaises(TypeError):
+            sync.Condition("mutex")  # ty: ignore
+
+    def testInitWithFreedMutex(self):
+        self.mutex.free()
+        with self.assertRaises(RuntimeError):
+            sync.Condition(self.mutex)
+
+    def testUseMutexAfterFree(self):
+        self.condition.acquire()
+        self.assertTrue(self.mutex.owned())
+        self.condition.free()
+        self.assertFalse(self.mutex.owned())
+        self.mutex.acquire()
+        self.assertTrue(self.mutex.owned())
+        self.mutex.release()
+        self.assertFalse(self.mutex.owned())
+
 
 class TestConditionMutexSelf(BaseTestConditionMutex, unittest.TestCase):
     #

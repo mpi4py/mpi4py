@@ -467,10 +467,15 @@ class Condition:
         """
         if mutex is None:
             self._mutex = Mutex(recursive=recursive, comm=comm, info=info)
-            self._mutex_free = self._mutex.free
+            self._free_mutex = True
         else:
+            if not isinstance(mutex, Mutex):
+                argtype = type(mutex).__name__
+                raise TypeError(f"mutex must be Mutex, not {argtype}")
+            if not mutex._window:
+                raise RuntimeError("mutex already freed")
             self._mutex = mutex
-            self._mutex_free = lambda: None
+            self._free_mutex = False
             comm = mutex._comm
 
         null_rank, tail_rank = MPI.PROC_NULL, 0
@@ -570,9 +575,14 @@ class Condition:
 
     def _mutex_reset(self):
         # pylint: disable=protected-access
-        if self._mutex._window:
-            if self._mutex._owned():
-                self._mutex._release()
+        if self._window:
+            if self._mutex._window:
+                if self._mutex._owned():
+                    self._mutex._release()
+
+    def _mutex_free(self):
+        if self._free_mutex:
+            self._mutex.free()
 
     def __enter__(self):
         """Acquire the underlying mutex."""
