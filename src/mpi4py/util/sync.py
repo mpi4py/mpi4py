@@ -89,8 +89,6 @@ class Value:
 
         """
         datatype, typecode = _get_datatype(typecode)
-        if typecode not in _array.typecodes:
-            raise ValueError(f"unsupported typecode {typecode!r}")
         value, *_ = _array.array(typecode, [value])
         size = comm.Get_size()
         if not 0 <= root < size:
@@ -180,8 +178,6 @@ class Counter:
         """
         # pylint: disable=too-many-arguments
         datatype, typecode = _get_datatype(typecode)
-        if typecode not in _array.typecodes:
-            raise ValueError(f"unsupported typecode {typecode!r}")
         start, step = _array.array(typecode, [start, step])
         size = comm.Get_size()
         if not 0 <= root < size:
@@ -812,10 +808,17 @@ class Event:
 
 
 def _get_datatype(typecode):
-    tcharmap = str.maketrans({"F": "Zf", "D": "Zd", "G": "Zg"})
+    if not isinstance(typecode, str):
+        argtype = type(typecode).__name__
+        raise TypeError(f"typecode must be str, not {argtype}")
+    if typecode in {"u", "w"}:
+        raise ValueError(f"unsupported typecode {typecode!r}")
+    tcharmap = str.maketrans({"F": "Zf", "D": "Zd"})  # Py>=3.15
     typecode = typecode.translate(tcharmap)
     datatype = MPI.Datatype.fromcode(typecode)
     typecode = datatype.typechar.translate(tcharmap)
+    if typecode not in _array.typecodes:
+        raise ValueError(f"unsupported typecode {typecode!r}")
     return datatype, typecode
 
 

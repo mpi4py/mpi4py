@@ -102,8 +102,12 @@ class BaseTestValue(BaseTest):
                 value.free()
 
     def testTypecodeBad(self):
-        with self.assertRaises(ValueError):
-            sync.Value("c")
+        for tc in ("c", "u", "w"):
+            with self.assertRaises(ValueError):
+                sync.Value(tc)
+        for tc in (None, int, float, complex):
+            with self.assertRaises(TypeError):
+                sync.Value(tc)  # ty: ignore[invalid-argument-type]
 
     def testInitial(self):
         comm = self.COMM
@@ -273,8 +277,12 @@ class BaseTestCounter(BaseTest):
 
     def testTypecodeBad(self):
         comm = self.COMM
-        with self.assertRaises(ValueError):
-            sync.Counter(typecode="c", comm=comm)
+        for tc in ("c", "u", "w"):
+            with self.assertRaises(ValueError):
+                sync.Counter(typecode=tc, comm=comm)
+        for tc in (None, int, float, complex):
+            with self.assertRaises(TypeError):
+                sync.Counter(typecode=tc, comm=comm)  # ty: ignore[invalid-argument-type]
 
     def testRoot(self):
         comm = self.COMM
