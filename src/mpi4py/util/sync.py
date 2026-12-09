@@ -288,16 +288,18 @@ class Mutex:
         rank = _array.array("i", [self_rank])
         null = _array.array("i", [null_rank])
         prev = _array.array("i", [null_rank])
-        window.Accumulate(null, self_rank, next_id, MPI.REPLACE)
         if blocking:
             window.Fetch_and_op(rank, prev, tail_rank, tail_id, MPI.REPLACE)
         else:
             window.Compare_and_swap(rank, null, prev, tail_rank, tail_id)
         window.Flush(tail_rank)
-        locked = int(prev[0] == null_rank)
+        prev_rank = prev[0]
+
+        locked = int(prev_rank == null_rank)
         if blocking and not locked:
             # Add ourselves to the waiting queue
-            window.Accumulate(rank, prev[0], next_id, MPI.REPLACE)
+            window.Accumulate(rank, prev_rank, next_id, MPI.REPLACE)
+            window.Flush(prev_rank)
             # Spin until we are given the lock
             locked = self._spinloop(lock_id, 0)
 
@@ -321,7 +323,9 @@ class Mutex:
         prev = _array.array("i", [null_rank])
         window.Compare_and_swap(null, rank, prev, tail_rank, tail_id)
         window.Flush(tail_rank)
-        if prev[0] != rank[0]:
+        prev_rank = prev[0]
+
+        if prev_rank != self_rank:
             # Spin until the next process notify us
             next_rank = self._spinloop(next_id, null_rank)
             # Pass the lock over to the next process
@@ -332,12 +336,21 @@ class Mutex:
         false = _array.array("i", [False])
         window.Accumulate(false, self_rank, lock_id, MPI.REPLACE)
 
+        # Reset the next process slot
+        window.Accumulate(null, self_rank, next_id, MPI.REPLACE)
+
         window.Unlock_all()
 
     def _owned(self):
         lock_id = 0
-        memory = memoryview(self._window).cast("i")
-        return bool(memory[lock_id])
+        window = self._window
+        self_rank = window.group_rank
+        zero = _array.array("i", [0])
+        flag = _array.array("i", [0])
+        window.Lock(self_rank, MPI.LOCK_SHARED)
+        window.Fetch_and_op(zero, flag, self_rank, lock_id, MPI.NO_OP)
+        window.Unlock(self_rank)
+        return bool(flag[0])
 
     def _locked(self):
         null_rank, tail_rank = MPI.PROC_NULL, 0
@@ -548,9 +561,12 @@ class Condition:
     def _sleep(self):
         flag_id = 0
         window = self._window
-        window.Lock_all()
-        _rma_spinloop(window, "i", flag_id, 0, reset=True)
-        window.Unlock_all()
+        flag = _array.array("i", [0])
+        rank = window.group_rank
+        window.Lock(rank, MPI.LOCK_SHARED)
+        _rma_spinloop(window, "i", flag_id, 0)
+        window.Accumulate(flag, rank, flag_id, op=MPI.REPLACE)
+        window.Unlock(rank)
 
     def _wakeup(self, processes):
         flag_id = 0
@@ -868,10 +884,10 @@ def _rma_spinloop(
     typecode,
     index,
     value,
-    reset=False,
     backoff=None,
     progress=None,
-):  # pylint: disable=too-many-arguments,too-many-positional-arguments
+):  # pylint: disable=too-many-arguments
+    # pylint: disable=too-many-positional-arguments
     memory = memoryview(window).cast(typecode)
     backoff = backoff or _new_backoff()
     progress = progress or _rma_progress
@@ -880,8 +896,4 @@ def _rma_spinloop(
         backoff()
         progress(window)
         window.Sync()
-    signal = memory[index]
-    if reset:
-        memory[index] = value
-        window.Sync()
-    return signal
+    return memory[index]

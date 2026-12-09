@@ -301,6 +301,20 @@ class BaseTestCounter(BaseTest):
             with self.assertRaises(ValueError):
                 sync.Counter(comm=comm, root=root)
 
+    def testOverflow(self):
+        assert array is not None
+        comm = self.COMM
+        size = comm.Get_size()
+        for typecode in "BHILQ":
+            typesize = array.array(typecode).itemsize
+            maxvalue = (1 << 8 * typesize) - 1
+            counter = sync.Counter(maxvalue, typecode=typecode, comm=comm)
+            counter.next()
+            comm.Barrier()
+            value = counter.next(0)
+            self.assertEqual(value, size - 1)
+            counter.free()
+
     def testInt(self):
         comm = self.COMM
         for typecode in "bBhHiIlLqQ":
