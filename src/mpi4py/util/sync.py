@@ -730,8 +730,9 @@ class Semaphore:
         """
         if value < 0:
             raise ValueError("initial value must be non-negative")
+        typecode = "i" if value <= _get_maximum("i") else "q"
         self._bounded = bool(bounded)
-        self._counter = Counter(value, comm=comm, info=info)
+        self._counter = Counter(value, typecode=typecode, comm=comm, info=info)
         self._condvar = Condition(recursive=False, comm=comm, info=info)
         self._comm = comm
 
@@ -778,6 +779,12 @@ class Semaphore:
                 initial = self._counter._start
                 if current + n > initial:
                     raise ValueError("semaphore released too many times")
+            else:
+                # pylint: disable=protected-access
+                current = self._counter.next(0)
+                maximum = _get_maximum(self._counter._typecode)
+                if current + n > maximum:
+                    raise OverflowError("semaphore released too many times")
             self._counter.next(n)
             self._condvar.notify(n)
 
@@ -835,6 +842,23 @@ class Event:
         """Free event resources."""
         self._flag.free()
         self._cond.free()
+
+
+def _get_limits(typecode: str):
+    cache = vars(_get_limits).setdefault("cache", {})
+    limits = cache.get(typecode)
+    if limits is None:
+        assert typecode in "bBhHiIlLqQ"  # noqa: S101
+        typesize = _array.array(typecode).itemsize
+        signed = int(typecode == typecode.lower())
+        maxval = (1 << 8 * typesize - signed) - 1
+        minval = -(maxval + 1) if signed else 0
+        limits = cache[typecode] = (minval, maxval)
+    return limits
+
+
+def _get_maximum(typecode: str):
+    return _get_limits(typecode)[1]
 
 
 def _get_datatype(typecode):

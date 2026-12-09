@@ -967,6 +967,17 @@ class BaseTestSemaphore(BaseTest):
         self.assertRaises(ValueError, sem.release, -1)
         self.assertRaises(ValueError, sync.Semaphore, -1)
 
+    def testTypecode(self):
+        assert array is not None
+        typesize = array.array("i").itemsize
+        maxvalue = (1 << 8 * typesize - 1) - 1
+        for value in (maxvalue - 1, maxvalue, maxvalue + 1):
+            sem = sync.Semaphore(value)
+            typecode = sem._counter._typecode  # ty: ignore
+            expected = "i" if value <= maxvalue else "q"
+            self.assertEqual(typecode, expected)
+            sem.free()
+
     def testBounded(self):
         sem = self.semaphore
         comm = self.COMM
@@ -991,6 +1002,14 @@ class BaseTestSemaphore(BaseTest):
         sem.release()
         comm.Barrier()
         self.assertEqual(counter.next(0), count)
+
+    def testOverflow(self):
+        assert array is not None
+        sem = self.semaphore
+        typesize = array.array("i").itemsize
+        maxvalue = (1 << 8 * typesize) - 1
+        with self.assertRaises(OverflowError):
+            sem.release(maxvalue)
 
     def testWith(self):
         def test_with():
