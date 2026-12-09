@@ -753,6 +753,11 @@ class BaseTestCondition(BaseTest):
             with cv:
                 random_sleep()
                 cv.wait()
+        with cv:
+            num = cv.notify(n=-42)
+            self.assertEqual(num, 0)
+            num = cv.notify(n=0)
+            self.assertEqual(num, 0)
         self.assertRaises(RuntimeError, cv.wait)
         self.assertRaises(RuntimeError, cv.notify)
 

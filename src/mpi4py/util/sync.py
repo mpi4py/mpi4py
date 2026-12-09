@@ -519,7 +519,7 @@ class Condition:
         next = _array.array("i", [null_rank])  # noqa: A001
 
         processes = []
-        maxnumprocs = max(0, min(maxnumprocs, window.group_size))
+        maxnumprocs = min(maxnumprocs, window.group_size)
         window.Lock_all()
         window.Fetch_and_op(null, prev, tail_rank, tail_id, MPI.NO_OP)
         window.Flush(tail_rank)
@@ -654,6 +654,8 @@ class Condition:
             raise RuntimeError("condition already freed")
         if not self._mutex_owned():
             raise RuntimeError("cannot notify on unheld mutex")
+        if n < 1:
+            return 0
         processes = self._dequeue(n)
         numprocs = len(processes)
         self._wakeup(processes)
