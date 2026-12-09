@@ -789,6 +789,8 @@ class BaseTestCondition(BaseTest):
                 random_sleep()
                 result = cv.wait_for(lambda: comm.recv())
             self.assertEqual(result, 42)
+        result = cv.wait_for(lambda: 42)
+        self.assertEqual(result, 42)
         self.assertRaises(RuntimeError, cv.wait_for, lambda: False)
         self.assertRaises(RuntimeError, cv.notify)
 
@@ -866,6 +868,7 @@ class BaseTestCondition(BaseTest):
         self.assertRaises(RuntimeError, cv.owned)
         self.assertRaises(RuntimeError, cv.locked)
         self.assertRaises(RuntimeError, cv.wait)
+        self.assertRaises(RuntimeError, cv.wait_for, lambda: True)
         self.assertRaises(RuntimeError, cv.wait_for, lambda: False)
         self.assertRaises(RuntimeError, cv.notify)
         self.assertRaises(RuntimeError, cv.notify_all)

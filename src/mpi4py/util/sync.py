@@ -634,6 +634,8 @@ class Condition:
             The result of predicate once it evaluates to `True`.
 
         """
+        if not self._window:
+            raise RuntimeError("condition already freed")
         result = predicate()
         while not result:
             self.wait()
