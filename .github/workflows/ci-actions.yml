@@ -20,7 +20,7 @@ jobs:
         persist-credentials: false
 
     - name: jactionlint
-      uses: jdx/jactionlint@v2.6.0
+      uses: jdx/jactionlint@v2.7.0
 
   zizmor:
     runs-on: ubuntu-latest
