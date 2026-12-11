@@ -900,6 +900,9 @@
 #undef  PyMPI_HAVE_MPI_Abi_get_version
 #undef  PyMPI_HAVE_MPI_Abi_get_info
 #undef  PyMPI_HAVE_MPI_Abi_get_fortran_info
+#undef  PyMPI_HAVE_MPI_Abi_set_fortran_info
+#undef  PyMPI_HAVE_MPI_Abi_get_fortran_booleans
+#undef  PyMPI_HAVE_MPI_Abi_set_fortran_booleans
 #undef  PyMPI_HAVE_MPI_MAX_PROCESSOR_NAME
 #undef  PyMPI_HAVE_MPI_Get_processor_name
 #undef  PyMPI_HAVE_MPI_Get_hw_resource_info

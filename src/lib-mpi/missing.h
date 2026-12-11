@@ -4536,6 +4536,21 @@ typedef int (PyMPI_MPI_Datarep_conversion_function_c)(void*,MPI_Datatype,MPI_Cou
 #define MPI_Abi_get_fortran_info(a1) PyMPI_UNAVAILABLE("MPI_Abi_get_fortran_info",a1)
 #endif
 
+#ifndef PyMPI_HAVE_MPI_Abi_set_fortran_info
+#undef  MPI_Abi_set_fortran_info
+#define MPI_Abi_set_fortran_info(a1) PyMPI_UNAVAILABLE("MPI_Abi_set_fortran_info",a1)
+#endif
+
+#ifndef PyMPI_HAVE_MPI_Abi_get_fortran_booleans
+#undef  MPI_Abi_get_fortran_booleans
+#define MPI_Abi_get_fortran_booleans(a1,a2,a3,a4) PyMPI_UNAVAILABLE("MPI_Abi_get_fortran_booleans",a1,a2,a3,a4)
+#endif
+
+#ifndef PyMPI_HAVE_MPI_Abi_set_fortran_booleans
+#undef  MPI_Abi_set_fortran_booleans
+#define MPI_Abi_set_fortran_booleans(a1,a2,a3) PyMPI_UNAVAILABLE("MPI_Abi_set_fortran_booleans",a1,a2,a3)
+#endif
+
 #ifndef PyMPI_HAVE_MPI_MAX_PROCESSOR_NAME
 #undef  MPI_MAX_PROCESSOR_NAME
 #define MPI_MAX_PROCESSOR_NAME (1)

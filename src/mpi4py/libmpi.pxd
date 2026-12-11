@@ -1158,6 +1158,9 @@ cdef extern from "<mpi.h>" nogil:
     int MPI_Abi_get_version(int*, int*)
     int MPI_Abi_get_info(MPI_Info*)
     int MPI_Abi_get_fortran_info(MPI_Info*)
+    int MPI_Abi_set_fortran_info(MPI_Info)
+    int MPI_Abi_get_fortran_booleans(int, void*, void*, int*)
+    int MPI_Abi_set_fortran_booleans(int, void*, void*)
 
     enum: MPI_MAX_PROCESSOR_NAME #:= 1  #@:= 256
     int MPI_Get_processor_name(char[], int*)
