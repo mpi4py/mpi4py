@@ -1,3 +1,5 @@
+import struct
+
 import mpitestutil as testutil
 import mpiunittest as unittest
 
@@ -70,6 +72,24 @@ class TestMPIABI(unittest.TestCase):
                         str2bool[supported],
                     )
         info.Free()
+
+    def testGetFortranBooleans(self):
+        intcodes = {struct.calcsize(tc): tc for tc in "bhilq"}
+        for size in (1, 2, 4, 8, 16):
+            booleans = MPI.Get_abi_fortran_booleans(size)
+            if booleans is None:
+                continue
+            true, false = booleans
+            self.assertIsInstance(true, bytes)
+            self.assertIsInstance(false, bytes)
+            self.assertNotEqual(true, false)
+            if size not in intcodes:
+                continue
+            intcode = intcodes[size]
+            (true,) = struct.unpack(intcode, true)
+            (false,) = struct.unpack(intcode, false)
+            self.assertIn(true, {1, -1})
+            self.assertIn(false, {0})
 
     @unittest.skipIf(MPI.Get_abi_version() < (1, 0), "mpi-abi")
     def testIntConstant(self):

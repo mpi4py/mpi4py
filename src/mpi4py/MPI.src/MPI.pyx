@@ -258,6 +258,58 @@ def Get_abi_fortran_info() -> Info:
     return info
 
 
+def Set_abi_fortran_info(Info info: Info) -> None:
+    """
+    Specify information about the Fortran MPI ABI.
+    """
+    CHKERR( MPI_Abi_set_fortran_info(info.ob_mpi) )
+
+
+def Get_abi_fortran_booleans(
+    int size: int,
+) -> tuple[bytes, bytes] | None:
+    """
+    Obtain the binary representation of Fortran's ``.TRUE.`` and ``.FALSE.```.
+    """
+    cdef long long tbuf[4], fbuf[4]
+    cdef char *ctrue  = <char*> tbuf
+    cdef char *cfalse = <char*> fbuf
+    cdef int is_set = 0
+    CHKERR( MPI_Abi_get_fortran_booleans(size, ctrue, cfalse, &is_set) )
+    if not is_set: return None
+    cdef object true  = PyBytes_FromStringAndSize(ctrue,  <Py_ssize_t>size)
+    cdef object false = PyBytes_FromStringAndSize(cfalse, <Py_ssize_t>size)
+    return (true, false)
+
+
+def Set_abi_fortran_booleans(
+    int size: int,
+    object true: SupportsBuffer,
+    object false: SupportsBuffer,
+) -> None:
+    """
+    Specify the binary representation of Fortran's ``.TRUE.`` and ``.FALSE.```.
+    """
+    cdef long long tbuf[4], fbuf[4]
+    cdef char *ctrue  = <char*> tbuf
+    cdef char *cfalse = <char*> fbuf
+    if size > sizeof(tbuf): raise ValueError(f"size {size} is too large")
+    cdef Py_buffer tview, fview
+    PyBuffer_FillInfo(&tview, <object>NULL, NULL, 0, 0, PyBUF_SIMPLE)
+    PyBuffer_FillInfo(&fview, <object>NULL, NULL, 0, 0, PyBUF_SIMPLE)
+    try:
+        PyObject_GetBuffer(true,  &tview, PyBUF_SIMPLE)
+        PyObject_GetBuffer(false, &fview, PyBUF_SIMPLE)
+        if tview.len != size: raise ValueError(f"true value {true!r} size")
+        if fview.len != size: raise ValueError(f"false value {false!r} size")
+        <void>memcpy(ctrue,  tview.buf, tview.len)
+        <void>memcpy(cfalse, fview.buf, tview.len)
+    finally:
+        PyBuffer_Release(&tview)
+        PyBuffer_Release(&fview)
+    CHKERR( MPI_Abi_set_fortran_booleans(size, ctrue, cfalse) )
+
+
 # Environmental Inquires
 # ----------------------
 

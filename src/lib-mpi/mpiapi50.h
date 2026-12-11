@@ -124,3 +124,21 @@ static int PyMPI_Abi_get_fortran_info(MPI_Info *info)
 }
 #define MPI_Abi_get_fortran_info PyMPI_Abi_get_fortran_info
 #endif
+
+#if !defined(PyMPI_HAVE_MPI_Abi_get_fortran_booleans) || PyMPI_LEGACY_ABI
+#undef MPI_Abi_get_fortran_booleans
+static int PyMPI_Abi_get_fortran_booleans
+(int size, void *true_, void *false_, int *is_set)
+{
+  PyMPI_WEAK_CALL(MPI_Abi_get_fortran_booleans, size, true_, false_, is_set);
+  if (size < 1 || size > 16 || !true_ || !false_ || !is_set) {
+    (void) MPI_Comm_call_errhandler(MPI_COMM_SELF, MPI_ERR_ARG);
+    return MPI_ERR_ARG;
+  }
+  (void) true_; /* unused */
+  (void) false_;  /* unused */
+  *is_set = 0;
+  return MPI_SUCCESS;
+}
+#define MPI_Abi_get_fortran_booleans PyMPI_Abi_get_fortran_booleans
+#endif

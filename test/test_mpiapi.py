@@ -75,7 +75,12 @@ if MPI.Get_version() < (5, 0):
     mpi_missing += [
         "MPI_Abi_get_version",
         "MPI_Abi_get_info",
+    ]
+    mpi_missing += [
         "MPI_Abi_get_fortran_info",
+        "MPI_Abi_set_fortran_info",
+        "MPI_Abi_get_fortran_booleans",
+        "MPI_Abi_set_fortran_booleans",
     ]
     for _type in (
         "Comm",

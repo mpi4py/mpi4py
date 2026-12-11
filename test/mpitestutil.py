@@ -197,3 +197,46 @@ def capture_stderr():
         yield stream
     finally:
         sys.stderr = stderr
+
+
+def setup_fortran_abi():
+    MPI = import_MPI()
+    if MPI.Get_version() < (5, 0):
+        return
+
+    info = MPI.Get_abi_fortran_info()
+    if info == MPI.INFO_NULL:
+        fabi = {}
+        for typename, typesize in (
+            ("character", 1),
+            ("logical", 4),
+            ("integer", 4),
+            ("real", 4),
+            ("double_precision", 8),
+        ):
+            fabi[f"mpi_{typename}_size"] = str(typesize)
+        for typeclass, typesizes in (
+            ("logical", (1, 2, 4, 8, 16)),
+            ("integer", (1, 2, 4, 8, 16)),
+            ("real", (2, 4, 8, 16)),
+            ("complex", (4, 8, 16, 32)),
+            ("double_complex", ("",)),
+        ):
+            for typesize in typesizes:
+                typename = f"{typeclass}{typesize}"
+                flag = typename not in {"logical16", "integer16"}
+                fabi[f"mpi_{typename}_supported"] = repr(flag).lower()
+        info = MPI.Info.Create(fabi)
+        MPI.Set_abi_fortran_info(info)
+    info.free()
+
+    for size in (4, 1, 2, 4, 8, 16):
+        booleans = MPI.Get_abi_fortran_booleans(size)
+        if booleans is None and size < 16:
+            zero, one = b"\x00", b"\x01"
+            if sys.byteorder == "little":
+                true = one + zero * (size - 1)
+            else:
+                true = zero * (size - 1) + one
+            false = zero * size
+            MPI.Set_abi_fortran_booleans(size, true, false)

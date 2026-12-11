@@ -3,6 +3,18 @@
 
 #include "mpiapi.h"
 
+#if (defined(OMPI_MAJOR_VERSION) && \
+     defined(OMPI_MINOR_VERSION) && \
+     defined(OMPI_RELEASE_VERSION))
+#define OMPI_NUMVERSION (OMPI_MAJOR_VERSION*10000 + \
+                         OMPI_MINOR_VERSION*100 + \
+                         OMPI_RELEASE_VERSION)
+#else
+#define OMPI_NUMVERSION (10100)
+#endif
+
+#if MPI_VERSION < 5
+
 #ifndef OMPI_HAVE_FORTRAN_LOGICAL1
 #define OMPI_HAVE_FORTRAN_LOGICAL1 0
 #endif
@@ -112,20 +124,12 @@
 #define PyMPI_HAVE_MPI_COMPLEX32 1
 #endif
 
+#endif
+
 #ifdef OMPI_PROVIDE_MPI_FILE_INTERFACE
 #if OMPI_PROVIDE_MPI_FILE_INTERFACE == 0
 #include "mpiio.h"
 #endif
-#endif
-
-#if (defined(OMPI_MAJOR_VERSION) && \
-     defined(OMPI_MINOR_VERSION) && \
-     defined(OMPI_RELEASE_VERSION))
-#define OMPI_NUMVERSION (OMPI_MAJOR_VERSION*10000 + \
-                         OMPI_MINOR_VERSION*100 + \
-                         OMPI_RELEASE_VERSION)
-#else
-#define OMPI_NUMVERSION (10100)
 #endif
 
 #if MPI_VERSION < 3
