@@ -94,7 +94,7 @@ only) thread until they are signaled for completion.
    * *python_args*: :class:`list` or iterable with additional command line
      flags to pass to the Python executable. Command line flags determined from
      inspection of :data:`sys.flags`, :data:`sys.warnoptions` and
-     :data:`sys._xoptions` in are passed unconditionally.
+     :data:`sys._xoptions` are passed unconditionally.
 
    * *mpi_info*: :class:`dict` or iterable yielding ``(key, value)`` pairs.
      These ``(key, value)`` pairs are passed (through an `MPI.Info` object) to
