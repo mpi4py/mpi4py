@@ -1,0 +1,12 @@
+# https://pylint.readthedocs.io
+
+[tool.pylint.main]
+enable = ["useless-suppression"]
+disable = ["no-else-return"]
+good-names = ["MPI"]
+extension-pkg-allow-list = ["mpi4py"]
+ignore-patterns = [".*\\.pyi"]
+typealias-rgx = "[_A-Z][_a-zA-Z0-9]*"
+reports = false
+score = false
+jobs = 0

@@ -151,7 +151,6 @@ def main():
 
             class DL_Info(ctypes.Structure):
                 # pylint: disable=invalid-name
-                # pylint: disable=too-few-public-methods
                 # pylint: disable=missing-class-docstring
                 _fields_ = [
                     ("dli_fname", ctypes.c_char_p),

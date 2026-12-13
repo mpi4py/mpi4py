@@ -885,7 +885,6 @@ def import_main(mod_name, mod_path, init_globals, run_name):
         module.__name__ = run_name
 
     class TempModulePatch(runpy._TempModule):
-        # pylint: disable=too-few-public-methods
         def __init__(self, mod_name):
             super().__init__(mod_name)
             self.module = module
