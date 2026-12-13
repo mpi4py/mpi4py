@@ -7,7 +7,11 @@ tempdir=$(mktemp -d)
 trap 'rm -rf "$tempdir"' EXIT
 for wheel in "$wheelhouse"/*.whl; do
     wheeldir="$tempdir"/$(basename "$wheel").dir
-    unzip -qq "$wheel" -d "$wheeldir"
+    if command -v unzip >/dev/null 2>&1; then
+        unzip -qq "$wheel" -d "$wheeldir"
+    else
+        python3 -m zipfile -e "$wheel" "$wheeldir"
+    fi
     distinfo=$(basename "$wheeldir"/mpi4py*.dist-info)
     mkdir -p "$wheeldir/${distinfo%%-*}.libs"
     mkdir -p "$wheeldir/mpi4py/.dylibs"
