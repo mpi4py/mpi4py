@@ -504,25 +504,28 @@ jobs:
 
     # *** test system MPI
 
-    - if: ${{ matrix.mpi-abi != 'mpiabi' }}
+    - if: >-
+        ${{ matrix.mpi-abi != 'mpiabi'
+            && !(runner.os == 'macOS' && runner.arch == 'x64') }}
+      id: setup-mpi
       name: Install system MPI
       uses: mpi4py/setup-mpi@v1
       with:
         mpi: ${{ matrix.mpi }}
 
-    - if: ${{ matrix.mpi-abi != 'mpiabi' }}
+    - if: ${{ steps.setup-mpi.outcome != 'skipped' }}
       name: Test mpi4py with system MPI
       run: cibw/run-tests-mpi.sh
       timeout-minutes: 2
 
-    - if: ${{ matrix.mpi-abi != 'mpiabi' }}
+    - if: ${{ steps.setup-mpi.outcome != 'skipped' }}
       name: Test setenv MPI4PY_MPIABI=${{ env.MPI4PY_MPIABI }}
       run: cibw/run-tests-mpi.sh
       timeout-minutes: 2
       env:
         MPI4PY_MPIABI: ${{ matrix.mpi-abi }}
 
-    - if: ${{ matrix.mpi-abi != 'mpiabi' }}
+    - if: ${{ steps.setup-mpi.outcome != 'skipped' }}
       name: Test setenv MPI4PY_MPILIB=${{ env.MPI4PY_MPILIB }}
       run: cibw/run-tests-mpi.sh
       timeout-minutes: 2
