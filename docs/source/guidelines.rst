@@ -82,24 +82,6 @@ Fair play rules
    external, system-provided MPI installations with hardware-specific
    optimizations and site-specific tweaks.
 
-   The MPI 5.0 standard features an Application Binary Interface (ABI) for
-   MPI, see [mpi-abi-paper]_ and [mpi-abi-issue]_. Such standardization allows
-   for any binary dependent on the MPI library to be used with multiple MPI
-   backends. Once MPI implementations provide support for the new MPI ABI, the
-   mpi4py project will follow and add support to the binary wheels published
-   on PyPI.
-
-   .. [mpi-abi-paper]
-      J. Hammond, L. Dalcin, E. Schnetter, M. Pérache, J. B. Besnard,
-      J. Brown, G. Brito Gadeschi, S. Byrne, J. Schuchart, and H. Zhou.
-      MPI Application Binary Interface Standardization.
-      EuroMPI 2023, Bristol, UK, September 2023.
-      https://doi.org/10.1145/3615318.3615319
-
-   .. [mpi-abi-issue]
-      MPI Forum GitHub Issue: *MPI needs a standard ABI*.
-      https://github.com/mpi-forum/mpi-issues/issues/751
-
 3. Do not republish modified versions of mpi4py.
 
    Modified versions of mpi4py make it very difficult for the developers to

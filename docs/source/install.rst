@@ -157,3 +157,90 @@ tasks to the `Meson`_ build system.
 
 .. _Meson: https://mesonbuild.com/
 .. _meson-python: https://meson-python.readthedocs.io/
+
+
+MPI ABI discovery
+-----------------
+
+.. versionadded:: 4.1.0
+
+The MPI 5.0 standard introduced an Application Binary Interface (ABI)
+for MPI, see [mpi-std-abi]_ and [mpi-abi-paper]_. Such standardization
+allows for any binary (either an executable, library, or dynamically
+loadable module) dependent on the MPI shared/dynamic library to select
+the backend MPI implementation to use at runtime.
+
+.. [mpi-std-abi] MPI Forum.
+   MPI: A Message Passing Interface Standard. Version 5.0.
+   Chapter 20, Application Binary Interface (ABI).
+   https://www.mpi-forum.org/docs/mpi-5.0/mpi50-report.pdf
+
+.. [mpi-abi-paper]
+   J. Hammond, L. Dalcin, E. Schnetter, M. Pérache, J. B. Besnard,
+   J. Brown, G. Brito Gadeschi, S. Byrne, J. Schuchart, and H. Zhou.
+   MPI Application Binary Interface Standardization.
+   EuroMPI 2023, Bristol, UK, September 2023.
+   https://doi.org/10.1145/3615318.3615319
+
+Published `wheels <Wheel packages_>`_ ship multiple builds of the
+:mod:`mpi4py.MPI` extension module to support multiple MPI ABIs: the
+legacy MPICH and Open MPI ABIs, and the standard MPI ABI introduced in
+MPI 5.0. At runtime, the MPI shared library is located and dynamically
+opened to query for its ABI. The package search path is then adjusted
+accordingly such that the Python import machinery finds the extension
+module matching the MPI library discovered at runtime.
+
+The MPI ABI discovery mechanism can be influenced through the
+following environment variables:
+
+.. envvar:: MPI4PY_MPIABI
+
+   Restrict the runtime discovery to a specific MPI ABI. Currently
+   supported values are:
+
+   * ``mpich``, ``openmpi``, and ``mpiabi`` on POSIX systems.
+   * ``impi``, ``msmpi``, and ``mpiabi`` on Windows.
+
+   .. versionadded:: 4.1.0
+
+   .. versionchanged:: 4.2.0
+      Setting the value to ``mpiabi`` restricts runtime discovery to
+      the MPI 5.0 standard ABI.
+
+.. envvar:: MPI4PY_MPILIB
+
+   Basename or full path to the MPI shared/dynamic library. Multiple
+   values can be specified using :data:`os.pathsep` as separator. If
+   specified, then :envvar:`MPI4PY_MPIABI` is ignored.
+
+   .. versionadded:: 4.1.0
+
+   .. versionchanged:: 4.2.0
+      This environment variable was originally named ``MPI4PY_LIBMPI``.
+      The old name is still recognized for backward compatibility.
+
+.. envvar:: MPI4PY_MPILIB_PATH
+
+   Directory containing the MPI shared library. Multiple values can be
+   specified using :data:`os.pathsep` as separator. If specified as an
+   empty string, mpi4py uses the OS-specific runtime library search
+   path (e.g., ``LD_LIBRARY_PATH`` environment variable, ``RUNPATH``
+   entries in ELF modules, ``@rpath`` entries in Mach-O modules,
+   ``ldconfig`` cache). If not specified, mpi4py uses a default search
+   path including Python's site-package directories (virtual
+   environment, user, system), the default platform-specific runtime
+   library search path, and a few custom platform-specific locations.
+
+   .. versionadded:: 4.2.0
+
+.. envvar:: MPI4PY_MPILIB_MODE
+
+   Flags influencing the dynamic loading of the MPI shared library on
+   POSIX systems using :class:`ctypes.CDLL`. Each flag must be
+   specified as the attribute name of an :mod:`os` flag constant like
+   :data:`~os.RTLD_LAZY` and :data:`~os.RTLD_LOCAL`. Multiple values
+   can be specified by using whitespace, comma, or vertical bar
+   characters as separators. If not specified, a platform-specific
+   default is used.  This environment variable is ignored on Windows.
+
+   .. versionadded:: 4.2.0

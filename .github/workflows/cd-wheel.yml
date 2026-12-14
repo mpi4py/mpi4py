@@ -317,12 +317,12 @@ jobs:
         MPI4PY_MPIABI: ${{ matrix.mpi-abi }}
 
     - if: ${{ !startsWith(matrix.py, 'pypy') }}
-      name: Test setenv MPI4PY_LIBMPI=${{ env.MPI4PY_LIBMPI }}
+      name: Test setenv MPI4PY_MPILIB=${{ env.MPI4PY_MPILIB }}
       run: cibw/run-tests-mpi.sh
       shell: bash -el {0}
       timeout-minutes: 2
       env:
-        MPI4PY_LIBMPI: ${{ matrix.mpi-lib }}
+        MPI4PY_MPILIB: ${{ matrix.mpi-lib }}
 
     - if: ${{ !startsWith(matrix.py, 'pypy') }}
       name: Test mpi4py with multiple conda-forge/${{ matrix.mpi }} versions
@@ -523,11 +523,11 @@ jobs:
         MPI4PY_MPIABI: ${{ matrix.mpi-abi }}
 
     - if: ${{ matrix.mpi-abi != 'mpiabi' }}
-      name: Test setenv MPI4PY_LIBMPI=${{ env.MPI4PY_LIBMPI }}
+      name: Test setenv MPI4PY_MPILIB=${{ env.MPI4PY_MPILIB }}
       run: cibw/run-tests-mpi.sh
       timeout-minutes: 2
       env:
-        MPI4PY_LIBMPI: ${{ matrix.mpi-lib }}
+        MPI4PY_MPILIB: ${{ matrix.mpi-lib }}
 
     - if: ${{ matrix.os == 'Windows' && matrix.mpi == 'impi' }}
       name: Test setenv I_MPI_LIBRARY_KIND=debug

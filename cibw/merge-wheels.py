@@ -132,10 +132,10 @@ for (package, version, tags), variantlist in wheels.items():
     with source.open("a", encoding="utf-8") as fh:
         fh.write(
             textwrap.dedent("""\n
-        # Install MPI ABI finder
-        from . import _mpiabi  # noqa: E402
-        _mpiabi._install_finder()
-        """)
+            # Install MPI ABI finder
+            from . import _mpiabi  # noqa: E402
+            _mpiabi._install_finder()
+            """)
         )
         if variant_registry:
             fh.write("# Register MPI ABI variants\n")

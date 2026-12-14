@@ -59,7 +59,7 @@ function setup-mpi {
     elif test "$(uname)" = Linux; then
         local version
         test "$mpi" == mpich && version=12 || version=40
-        export MPI4PY_LIBMPI="libmpi.so.$version"
+        export MPI4PY_MPILIB="libmpi.so.$version"
     else
         export MPI4PY_MPIABI="$mpi"
     fi
@@ -72,8 +72,8 @@ function clean-mpi {
     elif command -v module > /dev/null; then
         module unload "mpi/$mpi-$(uname -m)"
     fi
-    unset MPI4PY_LIBMPI
     unset MPI4PY_MPIABI
+    unset MPI4PY_MPILIB
 }
 
 function mpi4py-test-basic {
