@@ -195,17 +195,19 @@ def customize_compiler(
         # Remove msvcrXX.dll
         del compiler.dll_libraries[:]
         # https://bugs.python.org/issue12641
-        if compiler.gcc_version >= "4.4":
-            for attr in (
-                "preprocessor",
-                "compiler",
-                "compiler_cxx",
-                "compiler_so",
-                "linker_so",
-                "linker_exe",
-            ):
-                with contextlib.suppress(Exception):
-                    getattr(compiler, attr).remove("-mno-cygwin")
+        # GCC 4.4 and later reject -mno-cygwin. The deprecated gcc_version
+        # attribute no longer reports the actual version, and setuptools>=84
+        # returns it as a Version object, which cannot be compared with a str.
+        for attr in (
+            "preprocessor",
+            "compiler",
+            "compiler_cxx",
+            "compiler_so",
+            "linker_so",
+            "linker_exe",
+        ):
+            with contextlib.suppress(Exception):
+                getattr(compiler, attr).remove("-mno-cygwin")
         # Add required define and compiler flags for AMD64
         if platform.architecture("")[0] == "64bit":
             for attr in (
