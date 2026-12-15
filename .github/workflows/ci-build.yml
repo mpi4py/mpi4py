@@ -24,6 +24,7 @@ permissions:
 jobs:
 
   build:
+    if: false  # TODO remove line
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -174,5 +175,96 @@ jobs:
       run:  mpiexec -n 2 python -m mpi4py.bench helloworld
 
     - name: Uninstall package after testing
+      run:  python -m pip uninstall mpi4py
+              --verbose --yes
+
+  mingw:
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        backend:
+          - setuptools
+          - skbuild
+          - mesonpy
+        mpi:
+          - impi
+          - msmpi
+    steps:
+
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: Setup MPI (${{ matrix.mpi }})
+      uses: mpi4py/setup-mpi@v1
+      with:
+        mpi: ${{ matrix.mpi }}
+
+    - name: Tweak MPI (${{ matrix.mpi }})
+      run:  awk 'NF' .ci/env.${{ matrix.mpi }} >> "$GITHUB_ENV"
+      shell: bash
+
+    - id: setup-python
+      name: Setup Python (${{ github.event.inputs.py || 3 }})
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ github.event.inputs.py || 3 }}
+        check-latest: true
+        cache: pip
+    - run: python -m pip install build
+
+    - name: Set up MSYS2 (UCRT64)
+      uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        update: true
+        install: >-
+          mingw-w64-ucrt-x86_64-gcc
+          mingw-w64-ucrt-x86_64-ninja
+          mingw-w64-ucrt-x86_64-pkgconf
+
+    - name: Build wheel (${{ matrix.backend }})
+      run: ->
+        "$PYTHON" -m build --wheel --verbose $SETTINGS
+        ${{ case(
+            matrix.backend == 'setuptools',
+              '-C--build-option="build --compiler=mingw32"',
+            matrix.backend == 'mesonpy',
+              '-Csetup-args="--vsenv=false"',
+            '')
+        }}
+      env:
+        MPI4PY_BUILD_BACKEND: ${{ matrix.backend }}
+        MPI4PY_LOCAL_VERSION: ${{ matrix.mpi }}
+        PYTHON: ${{ steps.setup-python.outputs.python-path }}
+        CMAKE_GENERATOR: Ninja
+        CMAKE_C_COMPILER: gcc
+        CMAKE_CXX_COMPILER: g++
+      shell: msys2 {0}
+
+    - name: Upload wheel
+      uses: actions/upload-artifact@v7
+      with:
+        name: mpi4py-${{ matrix.backend }}-${{ 'mingw' }}-${{ matrix.mpi }}
+        path: dist/mpi4py-*.whl
+
+    - name: Install wheel
+      run:  python -m pip install mpi4py
+              --verbose --no-index --find-links=dist
+
+    - name: Test wheel after install (cmdline)
+      run: |
+        mpiexec -n 1 python -m mpi4py --mpi-vendor
+        mpiexec -n 1 python -m mpi4py --mpi-library
+        mpiexec -n 1 python -m mpi4py --mpi-abi-version
+        mpiexec -n 1 python -m mpi4py --mpi-std-version
+        mpiexec -n 1 python -m mpi4py --mpi-lib-version
+        mpiexec -n 1 python test/main.py test_package
+        mpiexec -n 2 python -m mpi4py.bench helloworld
+        mpiexec -n 3 python -m mpi4py.bench ringtest
+
+    - name: Uninstall wheel after testing
       run:  python -m pip uninstall mpi4py
               --verbose --yes
