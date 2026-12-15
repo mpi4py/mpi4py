@@ -17,7 +17,6 @@ import contextlib
 import glob
 import importlib
 import os
-import platform
 import re
 import shlex
 import sys
@@ -39,56 +38,6 @@ if hasattr(sys, "pypy_version_info"):
         if "-undefined" not in ldshared:
             ldshared.extend("-undefined dynamic_lookup".split())
         config_vars["LDSHARED"] = " ".join(ldshared)
-
-# Workaround distutils.cygwinccompiler.get_versions()
-# failing when the compiler path contains spaces
-from distutils import cygwinccompiler as cygcc
-
-if hasattr(cygcc, "get_versions"):
-    cygcc_get_versions = cygcc.get_versions
-
-    def get_versions():
-        import distutils.spawn
-
-        find_executable_orig = distutils.spawn.find_executable
-
-        def find_executable(exe, path=None):
-            exe = find_executable_orig(exe, path)
-            if exe and " " in exe:
-                exe = f'"{exe}"'
-            return exe
-
-        distutils.spawn.find_executable = find_executable
-        versions = cygcc_get_versions()
-        distutils.spawn.find_executable = find_executable_orig
-        return versions
-
-    cygcc.get_versions = get_versions
-
-# Workaround distutils.ccompiler.CCompiler._fix_lib_args
-from distutils.ccompiler import CCompiler
-
-cc_fix_compile_args_orig = getattr(CCompiler, "_fix_compile_args", None)
-cc_fix_lib_args_orig = getattr(CCompiler, "_fix_lib_args", None)
-
-
-def cc_fix_compile_args(self, out_dir, macros, inc_dirs):
-    macros = macros or []
-    inc_dirs = inc_dirs or []
-    assert cc_fix_compile_args_orig is not None  # noqa: S101
-    return cc_fix_compile_args_orig(self, out_dir, macros, inc_dirs)
-
-
-def cc_fix_lib_args(self, libs, lib_dirs, rt_lib_dirs):
-    libs = libs or []
-    lib_dirs = lib_dirs or []
-    rt_lib_dirs = rt_lib_dirs or []
-    assert cc_fix_lib_args_orig is not None  # noqa: S101
-    return cc_fix_lib_args_orig(self, libs, lib_dirs, rt_lib_dirs)
-
-
-CCompiler._fix_compile_args = cc_fix_compile_args
-CCompiler._fix_lib_args = cc_fix_lib_args
 
 
 def _fix_env(cmd, i):
@@ -113,14 +62,21 @@ def _fix_xcrun(cmd, i):
     return i
 
 
+def _fix_ccache(cmd, i):
+    while os.path.basename(cmd[i]) == "ccache":
+        i = i + 1
+        while "=" in cmd[i]:
+            i = i + 1
+    return i
+
+
 def fix_compiler_cmd(cc, mpicc):
     if not mpicc:
         return
     i = 0
     i = _fix_env(cc, i)
     i = _fix_xcrun(cc, i)
-    while os.path.basename(cc[i]) == "ccache":
-        i = i + 1
+    i = _fix_ccache(cc, i)
     cc[i : i + 1] = shlex.split(mpicc)
 
 
@@ -135,8 +91,7 @@ def fix_linker_cmd(ld, mpild):
         i = 1
     i = _fix_env(ld, i)
     i = _fix_xcrun(ld, i)
-    while os.path.basename(ld[i]) == "ccache":
-        del ld[i]
+    i = _fix_ccache(ld, i)
     ld[i : i + 1] = shlex.split(mpild)
 
 
@@ -175,38 +130,12 @@ def customize_compiler(
         if mpild:
             for ld in [compiler.linker_so, compiler.linker_exe]:
                 fix_linker_cmd(ld, mpild)
-    if compiler.compiler_type == "cygwin":
-        compiler.set_executables(
-            preprocessor="gcc -mcygwin -E",
-        )
-    if compiler.compiler_type == "mingw32":
-        compiler.set_executables(
-            preprocessor="gcc -E",
-        )
-    if compiler.compiler_type in ("unix", "cygwin", "mingw32"):
-        badcxxflags = ["-Wimplicit", "-Wstrict-prototypes"]
-        for flag in badcxxflags:
-            while flag in compiler.compiler_cxx:
-                compiler.compiler_cxx.remove(flag)
-            if lang == "c++":
-                while flag in compiler.compiler_so:
-                    compiler.compiler_so.remove(flag)
-    if compiler.compiler_type == "mingw32":
-        # Remove msvcrXX.dll
-        del compiler.dll_libraries[:]
-        # https://bugs.python.org/issue12641
-        # Add required define and compiler flags for AMD64
-        if platform.architecture("")[0] == "64bit":
-            for attr in (
-                "preprocessor",
-                "compiler",
-                "compiler_cxx",
-                "compiler_so",
-                "linker_so",
-                "linker_exe",
-            ):
-                getattr(compiler, attr).insert(1, "-DMS_WIN64")
-                getattr(compiler, attr).insert(1, "-m64")
+    if compiler.compiler_type in {"mingw32", "cygwin"}:
+        cc = sysconfig.get_config_vars("CC")[0]
+        cc = getattr(compiler, "cc", cc)
+        cygwin = compiler.compiler_type == "cygwin"
+        cflags = "-mcygwin -E" if cygwin else "-E"
+        compiler.set_executables(preprocessor=f"{cc} {cflags}")
 
 
 # -----------------------------------------------------------------------------
