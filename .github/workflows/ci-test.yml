@@ -78,6 +78,7 @@ jobs:
       run:  python -m pip wheel -v --wheel-dir=dist .
       env:
         CFLAGS: -O0
+        _CL_: /Od
 
     - name: Upload package artifacts
       uses: actions/upload-artifact@v7

@@ -287,6 +287,7 @@ jobs:
         MPI4PY_BUILD_PYSABI: "${{ inputs.py-sabi || '1' }}"
         MPI4PY_BUILD_MPIABI: "1"
         CFLAGS: -O0
+        _CL_: /Od
 
     - name: Upload mpi4py wheel
       uses: actions/upload-artifact@v7
