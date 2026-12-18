@@ -110,7 +110,7 @@ cdef class Info:
         """
         cdef char *ckey = NULL
         cdef char *cvalue = NULL
-        cdef int buflen = MPI_MAX_INFO_VAL
+        cdef int buflen = MPI_MAX_INFO_VAL + 1
         cdef int flag = 0
         key = asmpistr(key, &ckey)
         cdef unused = allocate(buflen+1, sizeof(char), &cvalue)

@@ -149,8 +149,8 @@ static int PyMPI_Info_get_string(MPI_Info info,
   PyMPI_WEAK_CALL(MPI_Info_get_string, info, key, buflen, value, flag);
   {
   int ierr, valuelen = buflen ? *buflen : 0;
-  if (valuelen) {
-    ierr = MPI_Info_get(info, key, valuelen-1, value, flag);
+  if (valuelen--) {
+    ierr = MPI_Info_get(info, key, valuelen, value, flag);
     if (ierr != MPI_SUCCESS) return ierr;
     if (value && flag && *flag) value[valuelen] = 0;
   }
