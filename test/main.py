@@ -397,10 +397,15 @@ class TestProgram(unittest.TestProgram):
         self.buffer = False
         self.catchbreak = False
 
+    def _setUpFortranABI(self):
+        utils = importlib.import_module("mpitestutil")
+        utils.setup_fortran_abi()
+
     def runTests(self):
         print_banner(self)
         if self.xmloutdir:
             self._setUpXMLRunner()
+        self._setUpFortranABI()
         with contextlib.suppress(SystemExit):
             super().runTests()
         success = self.result.wasSuccessful()
