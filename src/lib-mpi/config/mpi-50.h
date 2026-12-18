@@ -35,6 +35,9 @@
 #define PyMPI_HAVE_MPI_Abi_get_version 1
 #define PyMPI_HAVE_MPI_Abi_get_info 1
 #define PyMPI_HAVE_MPI_Abi_get_fortran_info 1
+#define PyMPI_HAVE_MPI_Abi_set_fortran_info 1
+#define PyMPI_HAVE_MPI_Abi_get_fortran_booleans 1
+#define PyMPI_HAVE_MPI_Abi_set_fortran_booleans 1
 #define PyMPI_HAVE_MPI_ABI_VERSION 1
 #define PyMPI_HAVE_MPI_ABI_SUBVERSION 1
 

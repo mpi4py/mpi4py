@@ -900,6 +900,9 @@ int MPI_Get_library_version(char[], int*);
 int MPI_Abi_get_version(int*, int*);
 int MPI_Abi_get_info(MPI_Info*);
 int MPI_Abi_get_fortran_info(MPI_Info*);
+int MPI_Abi_set_fortran_info(MPI_Info);
+int MPI_Abi_get_fortran_booleans(int, void*, void*, int*);
+int MPI_Abi_set_fortran_booleans(int, void*, void*);
 #define MPI_MAX_PROCESSOR_NAME 256
 int MPI_Get_processor_name(char[], int*);
 int MPI_Get_hw_resource_info(MPI_Info*);
