@@ -3496,10 +3496,10 @@ def Open_port(Info info: Info = INFO_NULL) -> str:
     """
     Return an address used to connect group of processes.
     """
-    cdef char cportname[MPI_MAX_PORT_NAME+1]
-    cportname[0] = 0  # just in case
-    with nogil: CHKERR( MPI_Open_port(info.ob_mpi, cportname) )
-    cportname[MPI_MAX_PORT_NAME] = 0  # just in case
+    cdef MPI_Info cinfo = info.ob_mpi
+    cdef char *cportname = NULL
+    cdef object unused = allocate_port_name(cinfo, &cportname)
+    with nogil: CHKERR( MPI_Open_port(cinfo, cportname) )
     return mpistr(cportname)
 
 
@@ -3557,8 +3557,7 @@ def Lookup_name(
     cdef char *csrvcname = NULL
     service_name = asmpistr(service_name, &csrvcname)
     cdef MPI_Info cinfo = arg_Info(<Info?>info)
-    cdef char cportname[MPI_MAX_PORT_NAME+1]
-    cportname[0] = 0  # just in case
+    cdef char *cportname = NULL
+    cdef object unused = allocate_port_name(cinfo, &cportname)
     with nogil: CHKERR( MPI_Lookup_name(csrvcname, cinfo, cportname) )
-    cportname[MPI_MAX_PORT_NAME] = 0  # just in case
     return mpistr(cportname)

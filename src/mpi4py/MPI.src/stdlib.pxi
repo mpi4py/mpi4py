@@ -3,6 +3,9 @@
 cdef extern from * nogil:  # "stddef.h"
     ctypedef unsigned int wchar_t
 
+cdef extern from * nogil:  # "limits.h"
+    const int INT_MAX
+
 cdef extern from * nogil:  # "stdlib.h"
     const char *getenv(const char *)
 

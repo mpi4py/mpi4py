@@ -12,11 +12,17 @@ except ImportError:
 
 
 def ch4_ucx():
-    return "ch4:ucx" in MPI.Get_library_version()
+    return (
+        "ch4:ucx" in MPI.Get_library_version()
+        or os.environ.get("MPICH_CH4_NETMOD") == "ucx"
+    )
 
 
 def ch4_ofi():
-    return "ch4:ofi" in MPI.Get_library_version()
+    return (
+        "ch4:ofi" in MPI.Get_library_version()
+        or os.environ.get("MPICH_CH4_NETMOD") == "ofi"
+    )
 
 
 @unittest.skipMPI("mpich(<4.3.0)", not testutil.has_mpi_port())
@@ -25,8 +31,12 @@ def ch4_ofi():
 @unittest.skipMPI("impi", not testutil.has_mpi_port())
 @unittest.skipMPI("msmpi(<8.1.0)")
 @unittest.skipMPI("mvapich(<3.0.0)")
+class BaseTestMixin(unittest.BaseMixin):
+    pass
+
+
 @unittest.skipIf(MPI.COMM_WORLD.Get_size() < 2, "mpi-world-size<2")
-class TestDPM(unittest.TestCase):
+class TestDPM(BaseTestMixin, unittest.TestCase):
     #
     message = [
         None,
@@ -47,16 +57,6 @@ class TestDPM(unittest.TestCase):
         [1, 2, 3],
         {1: 2},
     ]
-
-    def testNamePublishing(self):
-        rank = MPI.COMM_WORLD.Get_rank()
-        service = f"mpi4py-{rank}"
-        port = MPI.Open_port()
-        MPI.Publish_name(service, port)
-        found = MPI.Lookup_name(service)
-        self.assertEqual(port, found)
-        MPI.Unpublish_name(service, port)
-        MPI.Close_port(port)
 
     @unittest.skipMPI("mpich(==3.4.1)", ch4_ofi())
     @unittest.skipMPI("mvapich", ch4_ofi())
@@ -226,6 +226,95 @@ class TestDPM(unittest.TestCase):
                     self.assertEqual(message, TestDPM.message)
                 intercomm.Free()
         MPI.COMM_WORLD.Barrier()
+
+
+class TestPort(BaseTestMixin, unittest.TestCase):
+    #
+    @unittest.skipIf(testutil.singleton(), "singleton")
+    def testNamePublishing(self):
+        rank = MPI.COMM_WORLD.Get_rank()
+        service = f"mpi4py-{rank}"
+        port = MPI.Open_port()
+        MPI.Publish_name(service, port)
+        found = MPI.Lookup_name(service)
+        self.assertEqual(port, found)
+        MPI.Unpublish_name(service, port)
+        MPI.Close_port(port)
+
+    @unittest.skipMPI("msmpi")
+    def testPortNameSizeOpen(self):
+        # create info to pass hint
+        info = MPI.Info.Create()
+        # try non-integer value
+        for non_integer in ("", "non-integer"):
+            if unittest.is_mpi("openmpi(<6.0.0)"):
+                if non_integer == "":  # open-mpi/ompi#14246
+                    continue
+            with self.assertRaises(ValueError):
+                info.Set("port_name_size", non_integer)
+                MPI.Open_port(info)
+        # try a too small value
+        if (
+            unittest.is_mpi("mpich(>4.3.0)")
+            and "HYDI_CONTROL_FD" in os.environ  # Hydra
+            and "ch3:" not in MPI.Get_library_version()
+        ):
+            for smallsize in (0, 1, 2):
+                with self.assertRaises(MPI.Exception):
+                    info.Set("port_name_size", str(smallsize))
+                    MPI.Open_port(info)
+        # try out of range values
+        for badsize in (-1024, 1 << 64, 1 << 32):
+            with self.assertRaises(OverflowError):
+                info.Set("port_name_size", str(badsize))
+                MPI.Open_port(info)
+        # try a large value
+        info.Set("port_name_size", str(8192))
+        port = MPI.Open_port(info)
+        MPI.Close_port(port)
+        info.Free()
+
+    @unittest.skipMPI("msmpi")
+    @unittest.skipIf(testutil.singleton(), "singleton")
+    def testPortNameSizeLookup(self):
+        rank = MPI.COMM_WORLD.Get_rank()
+        service = f"mpi4py-{rank}"
+        port = MPI.Open_port()
+        MPI.Publish_name(service, port)
+        # create info to pass hint
+        info = MPI.Info.Create()
+        # try non-integer value
+        for non_integer in ("", "non-integer"):
+            if unittest.is_mpi("openmpi(<6.0.0)"):
+                if non_integer == "":  # open-mpi/ompi#14246
+                    continue
+            with self.assertRaises(ValueError):
+                info.Set("port_name_size", non_integer)
+                MPI.Lookup_name(service, info)
+        # try a too small value
+        if (
+            unittest.is_mpi("mpich(>4.3.0)")
+            and "HYDI_CONTROL_FD" in os.environ  # Hydra
+            and "ch3:" not in MPI.Get_library_version()
+        ):
+            for smallsize in (0, 1, 2):
+                if smallsize == 0:  # pmodels/mpich#8292
+                    continue
+                with self.assertRaises(MPI.Exception):
+                    info.Set("port_name_size", str(smallsize))
+                    MPI.Lookup_name(service, info)
+        # try out of range values
+        for badsize in (-1024, 1 << 64, 1 << 32):
+            with self.assertRaises(OverflowError):
+                info.Set("port_name_size", str(badsize))
+                MPI.Lookup_name(service, info)
+        # try a large value
+        info.Set("port_name_size", str(8192))
+        found = MPI.Lookup_name(service, info)
+        self.assertEqual(port, found)
+        MPI.Unpublish_name(service, port)
+        MPI.Close_port(port)
+        info.Free()
 
 
 if __name__ == "__main__":

@@ -18,9 +18,6 @@ cdef inline int is_integral(object ob) noexcept:
 
 # -----------------------------------------------------------------------------
 
-cdef extern from * nogil:
-    const int INT_MAX
-
 ctypedef fused count_t:
     int
     MPI_Count

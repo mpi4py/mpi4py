@@ -19,7 +19,7 @@
 
 static int PyMPI_MPICH_port_info(MPI_Info info, MPI_Info *port_info)
 {
-  int ierr;
+  int ierr, set = 0;
 # define pympi_str_(s) #s
 # define pympi_str(s) pympi_str_(s)
   char key[] = "port_name_size";
@@ -29,10 +29,12 @@ static int PyMPI_MPICH_port_info(MPI_Info info, MPI_Info *port_info)
   if (info == MPI_INFO_NULL) {
     ierr = MPI_Info_create(port_info); if (ierr) return ierr;
   } else {
+    int buflen = 0; char value[1] = { 0 };
     ierr = MPI_Info_dup(info, port_info); if (ierr) return ierr;
+    ierr = MPI_Info_get_string(*port_info, key, &buflen, value, &set);
   }
-  ierr = MPI_Info_set(*port_info, key, val);
-  if (ierr) (void) MPI_Info_free(port_info);
+  if (!set && !ierr) { ierr = MPI_Info_set(*port_info, key, val); }
+  if (ierr) { (void) MPI_Info_free(port_info); }
   return ierr;
 }
 

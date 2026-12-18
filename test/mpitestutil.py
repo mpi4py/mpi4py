@@ -97,6 +97,21 @@ def appnum():
     return None
 
 
+def singleton():
+    MPI = import_MPI()
+    return MPI.COMM_WORLD.Get_size() == 1 and all(
+        os.environ.get(envvar) is None
+        for envvar in (
+            "PMI_SIZE",
+            "PMI_RANK",
+            "PMIX_NAMESPACE",
+            "PMIX_RANK",
+            "OMPI_COMM_WORLD_RANK",
+            "OMPI_COMM_WORLD_SIZE",
+        )
+    )
+
+
 def has_mpi_appnum():
     return appnum() is not None
 
