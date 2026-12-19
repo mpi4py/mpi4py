@@ -34,6 +34,7 @@ case "$(uname)" in
             --exclude "libmpi.40.dylib" \
             --exclude "libopen-pal.40.dylib" \
             --exclude "libopen-rte.40.dylib" \
+            --ignore-missing-dependencies \
             -w "${dest_dir}" "${wheel}"
         ;;
     *NT*)

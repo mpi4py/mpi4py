@@ -2,6 +2,8 @@
 set -euo pipefail
 
 MPI_ABI=${1:-${MPI4PY_LOCAL_VERSION:-mpich}}
+[[ "$MPI_ABI" == mpiabi ]] && exit 0
+
 MACHINE=${PROCESSOR_ARCHITECTURE:-$(uname -m)}
 MPIARCH=${2:-$MACHINE}
 MPIARCH=${MPIARCH/native/$MACHINE}
