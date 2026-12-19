@@ -25,6 +25,7 @@ python_version_min = (3, 10)
 python_version_max = (3, 15)
 python_version = sys.version_info[:2]
 py_limited_api = python_version_min
+py_target_abi3t = max(py_limited_api, (3, 15))
 
 
 def get_metadata():
@@ -53,8 +54,10 @@ def get_build_pysabi():
     if abi:
         if abi in {"false", "no", "off", "n", "0"}:
             return None
-        if abi in {"true", "yes", "on", "y", "1"} | {"abi3"}:
-            return py_limited_api
+        if abi in {"true", "yes", "on", "y", "1"} | {"abi3", "abi3t"}:
+            use_abi3t = python_version >= py_target_abi3t
+            return py_target_abi3t if use_abi3t else py_limited_api
+        abi = abi.removesuffix("t")
         abi = abi.removesuffix("-abi3")
         abi = abi.removeprefix("cp")
         if "." in abi:
@@ -173,9 +176,11 @@ def run_setup():
     )
     #
     sabi = get_build_pysabi()
-    if sabi:
+    if sabi is not None:
         api_ver = "0x{:02X}{:02X}0000".format(*sabi)
         defines = [("Py_LIMITED_API", api_ver)]
+        if sabi >= py_target_abi3t:
+            defines += [("Py_TARGET_ABI3T", api_ver)]
         for ext in builder_args["ext_modules"]:
             ext.define_macros.extend(defines)  # ty: ignore
             ext.py_limited_api = True  # ty: ignore
