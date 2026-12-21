@@ -330,11 +330,11 @@ int MPI_Buffer_iflush(MPI_Request*);
 int MPI_Comm_attach_buffer(MPI_Comm, void*, int);
 int MPI_Comm_detach_buffer(MPI_Comm, void*, int*);
 int MPI_Comm_flush_buffer(MPI_Comm);
-int MPI_Comm_iflush_buffer(MPI_Comm,MPI_Request*);
+int MPI_Comm_iflush_buffer(MPI_Comm, MPI_Request*);
 int MPI_Session_attach_buffer(MPI_Session, void*, int);
 int MPI_Session_detach_buffer(MPI_Session, void*, int*);
 int MPI_Session_flush_buffer(MPI_Session);
-int MPI_Session_iflush_buffer(MPI_Session,MPI_Request*);
+int MPI_Session_iflush_buffer(MPI_Session, MPI_Request*);
 int MPI_Send(void*, int, MPI_Datatype, int, int, MPI_Comm);
 int MPI_Recv(void*, int, MPI_Datatype, int, int, MPI_Comm, MPI_Status*);
 int MPI_Sendrecv(void*, int, MPI_Datatype, int, int, void*, int, MPI_Datatype, int, int, MPI_Comm, MPI_Status*);
@@ -809,9 +809,9 @@ int MPI_Error_class(int, int*);
 int MPI_Error_string(int, char[], int*);
 int MPI_Add_error_class(int*);
 int MPI_Remove_error_class(int);
-int MPI_Add_error_code(int,int*);
+int MPI_Add_error_code(int, int*);
 int MPI_Remove_error_code(int);
-int MPI_Add_error_string(int,char[]);
+int MPI_Add_error_string(int, char[]);
 int MPI_Remove_error_string(int);
 #define MPI_SUCCESS 0
 #define MPI_ERR_LASTCODE 16383
