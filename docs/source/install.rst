@@ -244,3 +244,43 @@ following environment variables:
    default is used.  This environment variable is ignored on Windows.
 
    .. versionadded:: 4.2.0
+
+As an example, consider using `Intel MPI`_ on a Linux system installed
+with the system package manager. Intel MPI is an MPICH derivative
+supporting both the MPI standard ABI and the legacy `MPICH ABI`_.
+
+The first step is to set up the shell's environment by sourcing the
+``setvars.sh`` convenience script::
+
+  $ source /opt/intel/oneapi/setvars.sh
+  $ echo "$I_MPI_ROOT"
+  /opt/intel/oneapi/mpi/2021.20
+
+Users can then select which ABI to use with mpi4py via the environment
+variables described previously.
+
+* Using :envvar:`MPI4PY_MPIABI`::
+
+    $ export MPI4PY_MPIABI=mpiabi  # modern MPI ABI
+    $ python -m mpi4py --mpi-library
+    /opt/intel/oneapi/mpi/2021.20/lib/libmpi_abi.so.1
+
+    $ export MPI4PY_MPIABI=mpich  # legacy MPICH ABI
+    $ python -m mpi4py --mpi-library
+    /opt/intel/oneapi/mpi/2021.20/lib/libmpi.so.12
+
+* Using :envvar:`MPI4PY_MPILIB`::
+
+    $ export MPI4PY_MPILIB='$I_MPI_ROOT/lib/libmpi_abi.so.1'
+    $ python -m mpi4py --mpi-library
+    /opt/intel/oneapi/mpi/2021.20/lib/libmpi_abi.so.1
+
+    $ export MPI4PY_MPILIB='$I_MPI_ROOT/lib/libmpi.so.12'
+    $ python -m mpi4py --mpi-library
+    /opt/intel/oneapi/mpi/2021.20/lib/libmpi.so.12
+
+  Note the use of single quotes: ``$I_MPI_ROOT`` is not expanded by
+  the shell, but by mpi4py while searching for the MPI library.
+
+.. _Intel MPI: https://software.intel.com/intel-mpi-library
+.. _MPICH ABI: https://www.mpich.org/abi/
