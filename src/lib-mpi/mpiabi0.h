@@ -1928,6 +1928,30 @@ PyMPI_EXTERN int MPI_Abi_get_info(MPI_Info* a0);
 PyMPI_EXTERN int MPI_Abi_get_fortran_info(MPI_Info* a0);
 #endif
 
+#undef MPI_Abi_set_fortran_info
+#ifndef PyMPI_HAVE_MPI_Abi_set_fortran_info
+PyMPI_EXTERN int MPI_Abi_set_fortran_info(MPI_Info a0);
+#endif
+#define _pympi__MPI_Abi_set_fortran_info(...) PyMPI_UNAVAILABLE("MPI_Abi_set_fortran_info")
+PyMPI_LOCAL int _pympi_MPI_Abi_set_fortran_info(MPI_Info a0) { _pympi_CALL(MPI_Abi_set_fortran_info,a0); }
+#define MPI_Abi_set_fortran_info _pympi_MPI_Abi_set_fortran_info
+
+#undef MPI_Abi_get_fortran_booleans
+#ifndef PyMPI_HAVE_MPI_Abi_get_fortran_booleans
+PyMPI_EXTERN int MPI_Abi_get_fortran_booleans(int a0,void* a1,void* a2,int* a3);
+#endif
+#define _pympi__MPI_Abi_get_fortran_booleans(...) PyMPI_UNAVAILABLE("MPI_Abi_get_fortran_booleans")
+PyMPI_LOCAL int _pympi_MPI_Abi_get_fortran_booleans(int a0,void* a1,void* a2,int* a3) { _pympi_CALL(MPI_Abi_get_fortran_booleans,a0,a1,a2,a3); }
+#define MPI_Abi_get_fortran_booleans _pympi_MPI_Abi_get_fortran_booleans
+
+#undef MPI_Abi_set_fortran_booleans
+#ifndef PyMPI_HAVE_MPI_Abi_set_fortran_booleans
+PyMPI_EXTERN int MPI_Abi_set_fortran_booleans(int a0,void* a1,void* a2);
+#endif
+#define _pympi__MPI_Abi_set_fortran_booleans(...) PyMPI_UNAVAILABLE("MPI_Abi_set_fortran_booleans")
+PyMPI_LOCAL int _pympi_MPI_Abi_set_fortran_booleans(int a0,void* a1,void* a2) { _pympi_CALL(MPI_Abi_set_fortran_booleans,a0,a1,a2); }
+#define MPI_Abi_set_fortran_booleans _pympi_MPI_Abi_set_fortran_booleans
+
 #undef MPI_Get_hw_resource_info
 #ifndef PyMPI_HAVE_MPI_Get_hw_resource_info
 PyMPI_EXTERN int MPI_Get_hw_resource_info(MPI_Info* a0);

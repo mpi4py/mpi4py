@@ -22,9 +22,12 @@
 #define F(sym) void sym(void)
 #define S(sym) EXTERN EXPORT F(sym); F(sym){}
 #define W(sym) WEAK(sym) S(sym)
+W(MPI_Abi_get_fortran_booleans)
 W(MPI_Abi_get_fortran_info)
 W(MPI_Abi_get_info)
 W(MPI_Abi_get_version)
+W(MPI_Abi_set_fortran_booleans)
+W(MPI_Abi_set_fortran_info)
 W(MPI_Abort)
 W(MPI_Accumulate)
 W(MPI_Accumulate_c)
