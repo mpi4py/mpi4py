@@ -83,13 +83,15 @@ static int PyMPI_Abi_get_fortran_info(MPI_Info *info)
     if (ierr) { (void) MPI_Info_free(&abi_info); return ierr; } \
   } while (0)
   {
-    int l_size = 0, i_size = 0, r_size = 0, d_size = 0, ierr;
+    int c_size = 0, l_size = 0, i_size = 0, r_size = 0, d_size = 0, ierr;
+    PyMPI_ABI_GET_TYPE_SIZE(MPI_CHARACTER,        c_size);
     PyMPI_ABI_GET_TYPE_SIZE(MPI_LOGICAL,          l_size);
     PyMPI_ABI_GET_TYPE_SIZE(MPI_INTEGER,          i_size);
     PyMPI_ABI_GET_TYPE_SIZE(MPI_REAL,             r_size);
     PyMPI_ABI_GET_TYPE_SIZE(MPI_DOUBLE_PRECISION, d_size);
-    if (!l_size && !i_size && !r_size && !d_size) goto finally;
+    if (!c_size && !l_size && !i_size && !r_size && !d_size) goto finally;
     ierr = MPI_Info_create(&abi_info); if (ierr) return ierr;
+    PyMPI_ABI_SET_TYPE_SIZE("mpi_character",        c_size);
     PyMPI_ABI_SET_TYPE_SIZE("mpi_logical",          l_size);
     PyMPI_ABI_SET_TYPE_SIZE("mpi_integer",          i_size);
     PyMPI_ABI_SET_TYPE_SIZE("mpi_real",             r_size);
@@ -123,4 +125,23 @@ static int PyMPI_Abi_get_fortran_info(MPI_Info *info)
   return MPI_SUCCESS;
 }
 #define MPI_Abi_get_fortran_info PyMPI_Abi_get_fortran_info
+#endif
+
+#if !defined(PyMPI_HAVE_MPI_Abi_get_fortran_booleans) || PyMPI_LEGACY_ABI
+#undef MPI_Abi_get_fortran_booleans
+static int PyMPI_Abi_get_fortran_booleans
+(int size, void *true_, void *false_, int *is_set)
+{
+  PyMPI_WEAK_CALL(MPI_Abi_get_fortran_booleans, size, true_, false_, is_set);
+  if (size < 1 || size > 16 || (size & (size - 1)) != 0 ||
+      !true_ || !false_ || !is_set) {
+    (void) MPI_Comm_call_errhandler(MPI_COMM_SELF, MPI_ERR_ARG);
+    return MPI_ERR_ARG;
+  }
+  (void) true_; /* unused */
+  (void) false_;  /* unused */
+  *is_set = 0;
+  return MPI_SUCCESS;
+}
+#define MPI_Abi_get_fortran_booleans PyMPI_Abi_get_fortran_booleans
 #endif
