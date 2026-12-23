@@ -114,6 +114,9 @@ jobs:
                 "AMD64": "windows-2025",
             },
         }
+        # --- https://github.com/orgs/community/discussions/211885 ---
+        del RUNNER["macOS"]
+        # ------------------------------------------------------------
         from os import environ
         platform = environ["INPUTS_PLATFORM"]
         py_sabi  = environ["INPUTS_PY_SABI"]

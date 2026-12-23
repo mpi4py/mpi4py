@@ -19,7 +19,7 @@ jobs:
         os:
           - ubuntu-26.04
           - ubuntu-26.04-arm
-          - macos-26
+          # - macos-26 # https://github.com/orgs/community/discussions/211885
           - windows-2025
         mpi:
           - mpich
@@ -36,8 +36,8 @@ jobs:
             mpi: msmpi
           - os: ubuntu-26.04-arm
             mpi: msmpi
-          - os: macos-26
-            mpi: msmpi
+          # - os: macos-26
+          #   mpi: msmpi
           - os: windows-2025
             mpi: mpich
           - os: windows-2025
