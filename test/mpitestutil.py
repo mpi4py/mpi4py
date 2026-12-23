@@ -219,6 +219,13 @@ def setup_fortran_abi():
     if MPI.Get_version() < (5, 0):
         return
 
+    unsupported = {
+        "logical16",
+        "integer16",
+        "real2",
+        "complex4",
+    }
+
     info = MPI.Get_abi_fortran_info()
     if info == MPI.INFO_NULL:
         fabi = {}
@@ -239,7 +246,7 @@ def setup_fortran_abi():
         ):
             for typesize in typesizes:
                 typename = f"{typeclass}{typesize}"
-                flag = typename not in {"logical16", "integer16"}
+                flag = typename not in unsupported
                 fabi[f"mpi_{typename}_supported"] = repr(flag).lower()
         info = MPI.Info.Create(fabi)
         MPI.Set_abi_fortran_info(info)
