@@ -308,6 +308,13 @@
 #define PyMPI_HAVE_MPI_Abi_get_version 1
 #define PyMPI_HAVE_MPI_Abi_get_info 1
 #define PyMPI_HAVE_MPI_Abi_get_fortran_info 1
+
+#if I_MPI_NUMVERSION >= 20211800300
+#define PyMPI_HAVE_MPI_Abi_set_fortran_info 1
+#define PyMPI_HAVE_MPI_Abi_get_fortran_booleans 1
+#define PyMPI_HAVE_MPI_Abi_set_fortran_booleans 1
+#endif
+
 #endif
 
 #endif

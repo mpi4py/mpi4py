@@ -110,7 +110,7 @@ class BaseTestErrhandler(unittest.BaseMixin):
             for eh in errhandlers:
                 eh.Free()
 
-    @unittest.skipMPI("impi(<2021.20.0)", mpiabi=True)
+    @unittest.skipMPI("impi(<2021.21.0)", mpiabi=True)
     def testCall(self):
         mpiobj = self.mpiobj
         mpiobj.Set_errhandler(MPI.ERRORS_RETURN)

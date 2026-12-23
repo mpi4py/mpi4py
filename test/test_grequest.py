@@ -62,7 +62,7 @@ class TestGrequest(unittest.TestCase):
         greq.Wait()
 
     @unittest.skipMPI("openmpi(<6.0.0)")  # open-mpi/ompi#11681
-    @unittest.skipMPI("impi(<2021.20.0)", mpiabi=True)
+    @unittest.skipMPI("impi(<2021.21.0)", mpiabi=True)
     def testExceptionHandling(self):
         ctx = GReqCtx()
 

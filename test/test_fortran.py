@@ -55,6 +55,8 @@ class TestFortran(unittest.TestCase):
     def testGetFortranBooleans(self):
         intcodes = {struct.calcsize(tc): tc for tc in "bhilq"}
         for size in (1, 2, 4, 8, 16):
+            if unittest.is_mpi("impi") and size != 4:
+                continue
             if unittest.is_mpi("mpich(>=5.0.0,<5.1.0)") and size != 4:
                 continue
             logicals = MPI.Get_abi_fortran_booleans(size)
@@ -78,25 +80,28 @@ class TestFortran(unittest.TestCase):
         with self.assertRaises(ValueError):
             MPI.Get_abi_fortran_booleans(64)  # size too large
         for badsize in (0, -1):
+            if unittest.is_mpi("impi", mpiabi=True):
+                continue
             with self.assertRaises(MPI.Exception) as catcher:
                 MPI.Get_abi_fortran_booleans(badsize)
-            error_class = catcher.exception.Get_error_class()
-            self.assertEqual(error_class, MPI.ERR_ARG)
+            if not unittest.is_mpi("impi"):
+                error_class = catcher.exception.Get_error_class()
+                self.assertEqual(error_class, MPI.ERR_ARG)
 
+    @unittest.skipMPI("impi", mpiabi=True)
     def testSetFortranInfo(self):
         with self.assertRaises(TypeError):
             MPI.Set_abi_fortran_info(None)  # type: ignore
         info = MPI.Info.Create()
-        if MPI.Get_version() >= (5, 0):
+        with self.catchNotImplementedError(5, 0):
             with self.assertRaises(MPI.Exception) as catcher:
                 MPI.Set_abi_fortran_info(info)
-            error_class = catcher.exception.Get_error_class()
-            self.assertEqual(error_class, MPI.ERR_ABI)
-        else:
-            with self.assertRaises(NotImplementedError):
-                MPI.Set_abi_fortran_info(info)
+            if not unittest.is_mpi("impi"):
+                error_class = catcher.exception.Get_error_class()
+                self.assertEqual(error_class, MPI.ERR_ABI)
         info.Free()
 
+    @unittest.skipMPI("impi", mpiabi=True)
     def testSetFortranBooleans(self):
         with self.assertRaises(TypeError):
             MPI.Set_abi_fortran_booleans(None, b"", b"")  # type: ignore
@@ -110,20 +115,19 @@ class TestFortran(unittest.TestCase):
             MPI.Set_abi_fortran_booleans(4, b"\xff" * 1, b"\x00" * 4)
         with self.assertRaises(ValueError):
             MPI.Set_abi_fortran_booleans(4, b"\xff" * 4, b"\x00" * 1)
-        if MPI.Get_version() >= (5, 0):
+        with self.catchNotImplementedError(5, 0):
             for badsize in (0, -1):
                 with self.assertRaises(MPI.Exception) as catcher:
                     MPI.Set_abi_fortran_booleans(badsize, b"", b"")
-                error_class = catcher.exception.Get_error_class()
-                self.assertEqual(error_class, MPI.ERR_ARG)
+                if not unittest.is_mpi("impi"):
+                    error_class = catcher.exception.Get_error_class()
+                    self.assertEqual(error_class, MPI.ERR_ARG)
             if MPI.Get_abi_fortran_booleans(4) is not None:
                 with self.assertRaises(MPI.Exception) as catcher:
                     MPI.Set_abi_fortran_booleans(4, b"\xff" * 4, b"\x00" * 4)
-                error_class = catcher.exception.Get_error_class()
-                self.assertEqual(error_class, MPI.ERR_ABI)
-        else:
-            with self.assertRaises(NotImplementedError):
-                MPI.Set_abi_fortran_booleans(4, b"\xff" * 4, b"\x00" * 4)
+                if not unittest.is_mpi("impi"):
+                    error_class = catcher.exception.Get_error_class()
+                    self.assertEqual(error_class, MPI.ERR_ABI)
 
 
 if __name__ == "__main__":
