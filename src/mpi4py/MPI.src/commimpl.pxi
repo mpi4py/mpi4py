@@ -58,7 +58,10 @@ cdef inline int comm_neighbors_count(
 # -----------------------------------------------------------------------------
 
 cdef int    commlock_keyval   = MPI_KEYVAL_INVALID
-cdef object commlock_lock     = Lock()
+# The garbage collector may run while this lock is held, and free other
+# communicators. That invokes commlock_free_fn() in the same thread, thus
+# the lock has to be reentrant.
+cdef object commlock_lock     = RLock()
 cdef dict   commlock_registry = {}
 
 

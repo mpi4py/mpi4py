@@ -770,6 +770,27 @@ class BaseTestP2PObj(unittest.BaseMixin):
         self.assertIsInstance(lock, lock_type)
         comm.Free()
 
+    def testCommLockReentrant(self):
+        comm = self.COMM.Dup()
+        other = self.COMM.Dup()
+        other_table = MPI._comm_lock_table(other)
+        self.assertEqual(other_table, {})
+
+        class Key:
+            # mimic a garbage collection freeing a communicator
+            # while the lock of another communicator is created
+            def __hash__(self):
+                if other != MPI.COMM_NULL:
+                    other.Free()
+                return 0
+
+        key = Key()
+        lock = MPI._comm_lock(comm, key)
+        self.assertEqual(other, MPI.COMM_NULL)
+        self.assertIs(MPI._comm_lock(comm, key), lock)
+        self.assertEqual(MPI._comm_lock_table(comm), {key: lock})
+        comm.Free()
+
 
 class TestP2PObjSelf(BaseTestP2PObj, unittest.TestCase):
     #
