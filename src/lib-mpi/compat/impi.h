@@ -38,7 +38,7 @@ static int PyMPI_IMPI_MPI_Win_get_attr(MPI_Win win,
                                        int *flag)
 {
   int ierr;
-  static MPI_Aint zero[1] = {0}; zero[0] = 0;
+  static const MPI_Aint zero[1] = {0};
   {ierr = MPI_Win_get_attr(win, keyval, attrval, flag); if (ierr) return ierr;}
 #if  PyMPI_LEGACY_ABI
   if (pympi_numversion() >= 40) return MPI_SUCCESS;

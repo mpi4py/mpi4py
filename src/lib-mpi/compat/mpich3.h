@@ -127,7 +127,7 @@ static int PyMPI_MPICH_MPI_Win_get_attr(MPI_Win win,
                                         int *flag)
 {
   int ierr;
-  static MPI_Aint zero[1] = {0}; zero[0] = 0;
+  static const MPI_Aint zero[1] = {0};
   {ierr = MPI_Win_get_attr(win, keyval, attrval, flag); if (ierr) return ierr;}
 #if  PyMPI_LEGACY_ABI
   if (pympi_numversion() >= 40) return MPI_SUCCESS;
@@ -166,6 +166,13 @@ static int PyMPI_MPICH3_MPI_Add_error_code(int errorclass,
 #endif
 
 #if (MPICH_NUMVERSION < 30100000)
+
+/*
+ * MPI_Type_{size,get_[true_]extent}_x require a committed datatype
+ * Committing a datatype is mostly harmless, the committed state is
+ * mostly opaque, except for the datatype becoming available for
+ * communication operations. Commit the datatype and move on.
+ */
 
 static int PyMPI_MPICH3_MPI_Type_size_x(MPI_Datatype datatype,
                                         MPI_Count *size)

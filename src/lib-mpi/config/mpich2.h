@@ -198,7 +198,7 @@
 #define PyMPI_HAVE_MPI_Win_flush_all 1
 #define PyMPI_HAVE_MPI_Win_flush_local 1
 #define PyMPI_HAVE_MPI_Win_flush_local_all 1
-#define PyMPI_HAVE_MPI_Win_sync
+#define PyMPI_HAVE_MPI_Win_sync 1
 #define MPI_Win_lock_all        MPIX_Win_lock_all
 #define MPI_Win_unlock_all      MPIX_Win_unlock_all
 #define MPI_Win_flush           MPIX_Win_flush

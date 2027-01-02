@@ -85,7 +85,6 @@
 #define PyMPI_HAVE_MPI_Ialltoall 1
 #define PyMPI_HAVE_MPI_Ialltoallv 1
 #define PyMPI_HAVE_MPI_Ialltoallw 1
-#define PyMPI_HAVE_MPI_Iallreduce 1
 #define PyMPI_HAVE_MPI_Ireduce_scatter 1
 #define PyMPI_HAVE_MPI_Ireduce_scatter_block 1
 #define PyMPI_HAVE_MPI_Iscan 1
@@ -113,16 +112,16 @@
 #endif
 
 #if MSMPI_VER >= 0xA00
-#define PyMPI_HAVE_MPI_Get_accumulate
-#define PyMPI_HAVE_MPI_Rget_accumulate
-#define PyMPI_HAVE_MPI_Fetch_and_op
-#define PyMPI_HAVE_MPI_Compare_and_swap
-#define PyMPI_HAVE_MPI_Win_lock_all
-#define PyMPI_HAVE_MPI_Win_unlock_all
-#define PyMPI_HAVE_MPI_Win_flush_all
-#define PyMPI_HAVE_MPI_Win_flush_local
-#define PyMPI_HAVE_MPI_Win_flush_local_all
-#define PyMPI_HAVE_MPI_Win_sync
+#define PyMPI_HAVE_MPI_Get_accumulate 1
+#define PyMPI_HAVE_MPI_Rget_accumulate 1
+#define PyMPI_HAVE_MPI_Fetch_and_op 1
+#define PyMPI_HAVE_MPI_Compare_and_swap 1
+#define PyMPI_HAVE_MPI_Win_lock_all 1
+#define PyMPI_HAVE_MPI_Win_unlock_all 1
+#define PyMPI_HAVE_MPI_Win_flush_all 1
+#define PyMPI_HAVE_MPI_Win_flush_local 1
+#define PyMPI_HAVE_MPI_Win_flush_local_all 1
+#define PyMPI_HAVE_MPI_Win_sync 1
 #endif
 
 #endif /* !PyMPI_CONFIG_MSMPI_H */

@@ -118,6 +118,9 @@
 #undef PyMPI_HAVE_MPI_File_c2f
 #undef PyMPI_HAVE_MPI_File_f2c
 
+#undef PyMPI_HAVE_MPI_File_toint
+#undef PyMPI_HAVE_MPI_File_fromint
+
 #if !defined(MPI_ERR_FILE)
 #undef PyMPI_HAVE_MPI_ERR_FILE
 #undef PyMPI_HAVE_MPI_ERR_NOT_SAME

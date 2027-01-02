@@ -37,7 +37,7 @@ static int PyMPI_51_MPI_Type_match_size(int          typeclass,
       if (ierr) return ierr;
       if (size != logical_size)
         logical = MPI_DATATYPE_NULL;
-    } else {
+    } else if (MPI_LOGICAL != MPI_DATATYPE_NULL) {
       MPI_Count logical_size = MPI_UNDEFINED;
       int ierr = MPI_Type_size_c(MPI_LOGICAL, &logical_size);
       if (ierr) return ierr;

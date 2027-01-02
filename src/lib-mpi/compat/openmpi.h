@@ -147,8 +147,8 @@ static int PyMPI_OPENMPI_MPI_Init_thread(int *argc, char ***argv,
 /* ------------------------------------------------------------------------- */
 
 /*
- * Open MPI < 1.1.3 generates an error when MPI_File_get_errhandler()
- * is called with the predefined error handlers MPI_ERRORS_RETURN and
+ * Open MPI < 1.1.3 generates an error when MPI_Errhandler_free()
+ * is called with the predefined error handlers MPI_ERRORS_RETURN or
  * MPI_ERRORS_ARE_FATAL.
  */
 
