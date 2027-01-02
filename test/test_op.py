@@ -1,3 +1,6 @@
+import gc
+import sys
+
 import mpiunittest as unittest
 
 from mpi4py import MPI
@@ -127,6 +130,24 @@ class TestOp(unittest.TestCase):
         # cleanup
         for op in ops:
             op.Free()
+
+    def testFreeReentrant(self):
+
+        op = MPI.Op.Create(lambda *_args: None, False)
+        self.addCleanup(op.free)
+
+        class Call:
+            def __call__(self, *_args):
+                return None
+
+            def __del__(self):
+                op.free()
+
+        MPI.Op.Create(Call(), False).Free()
+        if sys.implementation.name == "pypy":
+            gc.collect()  # full major collection
+            gc.collect()  # handle queued finalizers
+        self.assertEqual(op, MPI.OP_NULL)
 
     def _test_call(self, op, args, res):
         self.assertEqual(op(*args), res)

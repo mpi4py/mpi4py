@@ -94,7 +94,7 @@ ctypedef fused op_usrfn_t:
     MPI_User_function
     MPI_User_function_c
 
-cdef object op_user_lock     = Lock()
+cdef object op_user_lock     = RLock()
 cdef list   op_user_registry = [None]*(1+32)
 
 
@@ -325,7 +325,7 @@ cdef inline int op_user_new(
     cdef int index = 0
     try:
         with op_user_lock:
-            index = op_user_registry.index(None, 1)
+            index = <int> find_None(op_user_registry, 1)
             op_user_registry[index] = function
     except ValueError:
         raise RuntimeError(

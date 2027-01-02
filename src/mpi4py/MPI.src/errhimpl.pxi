@@ -12,7 +12,7 @@ ctypedef fused mpi_ehfn_t:
     MPI_Win_errhandler_function
     MPI_File_errhandler_function
 
-cdef object errhdl_lock = Lock()
+cdef object errhdl_lock = RLock()
 cdef list   errhdl_registry = [
     [None]*(1+32),  # Session
     [None]*(1+32),  # Comm
@@ -236,6 +236,20 @@ cdef inline void errhdl_map(int index, mpi_ehfn_t **fn) noexcept nogil:
     elif index == 32: fn[0] = errhdl_32
 
 
+cdef inline Py_ssize_t find_None(
+    list registry,
+    Py_ssize_t start,
+) except -1:
+    cdef Py_ssize_t index = 0
+    cdef object entry
+    for entry in registry:
+        if index >= start:
+            if entry is None:
+                return index
+        index += 1
+    raise ValueError
+
+
 cdef inline int errhdl_new(
     object function,
     mpi_ehfn_t **fn,
@@ -256,7 +270,7 @@ cdef inline int errhdl_new(
     cdef int index = 0
     try:
         with errhdl_lock:
-            index = registry.index(None, 1)
+            index = <int> find_None(registry, 1)
             registry[index] = function
     except ValueError:
         raise RuntimeError(

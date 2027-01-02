@@ -58,7 +58,7 @@ cdef inline int comm_neighbors_count(
 # -----------------------------------------------------------------------------
 
 cdef int    commlock_keyval   = MPI_KEYVAL_INVALID
-cdef object commlock_lock     = Lock()
+cdef object commlock_lock     = RLock()
 cdef dict   commlock_registry = {}
 
 
@@ -123,8 +123,7 @@ cdef inline object PyMPI_Lock(MPI_Comm comm, object key):
         try:
             lock = table[key]
         except KeyError:
-            lock = Lock()
-            table[key] = lock
+            lock = table.setdefault(key, Lock())
         return lock
 
 

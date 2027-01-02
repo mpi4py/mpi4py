@@ -26,6 +26,9 @@ cdef inline object mpistr(const char s[]):
 cdef inline object pystr(const char s[]):
     return PyUnicode_FromString(s)
 
+cdef inline object pybytes(const char s[]):
+    return PyBytes_FromString(s)
+
 # -----------------------------------------------------------------------------
 
 cdef extern from * nogil:

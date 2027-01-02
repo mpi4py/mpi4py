@@ -1,6 +1,6 @@
 # -----------------------------------------------------------------------------
 
-cdef object datarep_lock     = Lock()
+cdef object datarep_lock     = RLock()
 cdef dict   datarep_registry = {}
 
 

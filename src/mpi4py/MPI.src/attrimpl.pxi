@@ -27,9 +27,9 @@ cdef class _p_keyval:
         self.ierr = MPI_SUCCESS
         self.lock = RLock()
 
-cdef object keyval_lock_type = Lock()
-cdef object keyval_lock_comm = Lock()
-cdef object keyval_lock_win  = Lock()
+cdef object keyval_lock_type = RLock()
+cdef object keyval_lock_comm = RLock()
+cdef object keyval_lock_win  = RLock()
 
 cdef dict   keyval_registry_type = {}
 cdef dict   keyval_registry_comm = {}

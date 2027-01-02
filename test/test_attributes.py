@@ -1,3 +1,6 @@
+import gc
+import sys
+
 import mpitestutil as testutil
 import mpiunittest as unittest
 
@@ -74,6 +77,49 @@ class BaseTestAttr(unittest.BaseMixin):
         obj.Delete_attr(self.keyval)
         attr = obj.Get_attr(self.keyval)
         self.assertIsNone(attr)
+
+    def testKeyvalReentrant(self):
+        cls = type(self.obj).mro()[-2]
+        assert cls in {MPI.Datatype, MPI.Comm, MPI.Win}
+        registry = MPI._keyval_registry[cls.__name__]  # type: ignore
+
+        self.assertEqual(registry, {})
+        keyval1 = cls.Create_keyval(None, None)
+        keyval2 = cls.Create_keyval(None, None)
+        self.addCleanup(
+            lambda klass: [
+                klass.Free_keyval(k)
+                for k in (keyval1, keyval2)
+                if k != MPI.KEYVAL_INVALID
+            ],
+            cls,
+        )
+        self.assertEqual(set(registry.keys()), {keyval1, keyval2})
+
+        class CpyFn:
+            def __call__(self, *_args):
+                return NotImplemented
+
+            def __del__(self):
+                nonlocal keyval1
+                keyval1 = cls.Free_keyval(keyval1)
+
+        class DelFn:
+            def __call__(self, *_args):
+                return None
+
+            def __del__(self):
+                nonlocal keyval2
+                keyval2 = cls.Free_keyval(keyval2)
+
+        cls.Free_keyval(cls.Create_keyval(CpyFn(), None))
+        cls.Free_keyval(cls.Create_keyval(None, DelFn()))
+        if sys.implementation.name == "pypy":
+            gc.collect()  # full major collection
+            gc.collect()  # handle queued finalizers
+        self.assertEqual(keyval1, MPI.KEYVAL_INVALID)
+        self.assertEqual(keyval2, MPI.KEYVAL_INVALID)
+        self.assertEqual(registry, {})
 
     def testAttrNoPython(self, intval=123456789):
         cls, obj = type(self.obj), self.obj
