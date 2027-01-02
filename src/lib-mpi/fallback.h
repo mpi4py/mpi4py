@@ -31,6 +31,8 @@ static int PyMPI_Get_version(int *version, int* subversion)
 #define PyMPI_MAX_LIBRARY_VERSION_STRING 8
 static int PyMPI_Get_library_version(char version[], int *rlen)
 {
+  /* MPI_Get_library_version was added in MPI 3.0,      */
+  /* assume MPI_VERSION/MPI_SUBVERSION are single-digit */
   if (!version) return MPI_ERR_ARG;
   if (!rlen)    return MPI_ERR_ARG;
   version[0] = 'M';
@@ -251,6 +253,7 @@ static int PyMPI_Type_create_subarray(int ndims,
       for (i=2; i<ndims; i++) {
         size *= sizes[i-1];
         ierr = MPI_Type_hvector(subsizes[i], 1, size, tmp1, &tmp2);
+        if (ierr != MPI_SUCCESS) (void) MPI_Type_free(&tmp1);
         if (ierr != MPI_SUCCESS) return ierr;
         ierr = MPI_Type_free(&tmp1);
         if (ierr != MPI_SUCCESS) return ierr;
@@ -277,6 +280,7 @@ static int PyMPI_Type_create_subarray(int ndims,
       for (i=ndims-3; i>=0; i--) {
         size *= sizes[i+1];
         ierr = MPI_Type_hvector(subsizes[i], 1, size, tmp1, &tmp2);
+        if (ierr != MPI_SUCCESS) (void) MPI_Type_free(&tmp1);
         if (ierr != MPI_SUCCESS) return ierr;
         ierr = MPI_Type_free(&tmp1);
         if (ierr != MPI_SUCCESS) return ierr;
@@ -302,6 +306,7 @@ static int PyMPI_Type_create_subarray(int ndims,
   types[2] = MPI_UB;
 
   ierr = MPI_Type_struct(3, blklens, disps, types, newtype);
+  if (ierr != MPI_SUCCESS) (void) MPI_Type_free(&tmp1);
   if (ierr != MPI_SUCCESS) return ierr;
   ierr = MPI_Type_free(&tmp1);
   if (ierr != MPI_SUCCESS) return ierr;
@@ -491,12 +496,9 @@ static int PyMPI_Type_create_darray(int size,
   int      *coords  = NULL;
   MPI_Aint *offsets = NULL;
 
-  orig_extent=0;
+  orig_extent = 0;
   type_old = type_new = MPI_DATATYPE_NULL;
   types[0] = types[1] = types[2] = MPI_DATATYPE_NULL;
-
-  ierr = MPI_Type_extent(oldtype, &orig_extent);
-  if (ierr != MPI_SUCCESS) goto fn_exit;
 
   PyMPI_CHKARG(rank >= 0);
   PyMPI_CHKARG(size > 0);
@@ -508,8 +510,8 @@ static int PyMPI_Type_create_darray(int size,
   PyMPI_CHKARG((order==MPI_ORDER_C) ||
                (order==MPI_ORDER_FORTRAN) );
   for (i=0; i < ndims; i++) {
-    PyMPI_CHKARG(gsizes[1] > 0);
-    PyMPI_CHKARG(psizes[1] > 0);
+    PyMPI_CHKARG(gsizes[i] > 0);
+    PyMPI_CHKARG(psizes[i] > 0);
     PyMPI_CHKARG((distribs[i] == MPI_DISTRIBUTE_NONE)  ||
                  (distribs[i] == MPI_DISTRIBUTE_BLOCK) ||
                  (distribs[i] == MPI_DISTRIBUTE_CYCLIC));
@@ -529,16 +531,21 @@ static int PyMPI_Type_create_darray(int size,
   procs = size;
   tmp_rank = rank;
   for (i=0; i<ndims; i++) {
-    procs = procs/psizes[i];
-    coords[i] = tmp_rank/procs;
+    procs = procs / psizes[i];
+    if (!procs) { ierr = MPI_ERR_ARG; goto fn_exit; }
+    coords[i] = tmp_rank / procs;
     tmp_rank = tmp_rank % procs;
   }
+
+  ierr = MPI_Type_extent(oldtype, &orig_extent);
+  if (ierr != MPI_SUCCESS) goto fn_exit;
 
   type_old = oldtype;
 
   if (order == MPI_ORDER_FORTRAN) {
     /* dimension 0 changes fastest */
     for (i=0; i<ndims; i++) {
+      type_new = MPI_DATATYPE_NULL;
       if (distribs[i] == MPI_DISTRIBUTE_BLOCK) {
         ierr = PyMPI_Type_block(gsizes, i, ndims,
                                 psizes[i], coords[i], dargs[i],
@@ -579,6 +586,7 @@ static int PyMPI_Type_create_darray(int size,
   } else /* order == MPI_ORDER_C */ {
     /* dimension ndims-1 changes fastest */
     for (i=ndims-1; i>=0; i--) {
+      type_new = MPI_DATATYPE_NULL;
       if (distribs[i] == MPI_DISTRIBUTE_BLOCK) {
         ierr = PyMPI_Type_block(gsizes, i, ndims,
                                 psizes[i], coords[i], dargs[i],
@@ -596,8 +604,7 @@ static int PyMPI_Type_create_darray(int size,
       } else if (distribs[i] == MPI_DISTRIBUTE_NONE) {
         /* treat it as a block distribution on 1 process */
         ierr = PyMPI_Type_block(gsizes, i, ndims,
-                                psizes[i], coords[i],
-                                MPI_DISTRIBUTE_DFLT_DARG,
+                                1, 0, MPI_DISTRIBUTE_DFLT_DARG,
                                 order, orig_extent,
                                 type_old, &type_new,
                                 offsets+i);
@@ -618,6 +625,7 @@ static int PyMPI_Type_create_darray(int size,
     }
     /* rest done below for both Fortran and C order */
   }
+  type_old = MPI_DATATYPE_NULL;
 
   disps[0] = 0;
   disps[1] *= orig_extent;
@@ -634,6 +642,11 @@ static int PyMPI_Type_create_darray(int size,
 
   ierr = MPI_SUCCESS;
  fn_exit:
+  if (type_old != MPI_DATATYPE_NULL &&
+      type_old != oldtype && type_old != type_new)
+    (void) MPI_Type_free(&type_old);
+  if (type_new != MPI_DATATYPE_NULL)
+    (void) MPI_Type_free(&type_new);
   if (coords)  PyMPI_FREE(coords);
   if (offsets) PyMPI_FREE(offsets);
   return ierr;
@@ -646,15 +659,15 @@ static int PyMPI_Type_create_darray(int size,
 #endif
 
 #ifndef PyMPI_HAVE_MPI_Type_create_resized
-int PyMPI_Type_create_resized(MPI_Datatype oldtype,
-                              MPI_Aint lb,
-                              MPI_Aint extent,
-                              MPI_Datatype *newtype)
+static int PyMPI_Type_create_resized(MPI_Datatype oldtype,
+                                     MPI_Aint lb,
+                                     MPI_Aint extent,
+                                     MPI_Datatype *newtype)
 {
   int blens[3];
   MPI_Aint disps[3];
   MPI_Datatype types[3];
-  MPI_Aint ub = extent - lb;
+  MPI_Aint ub = lb + extent;
   blens[0] = 1; disps[0] = lb; types[0] = MPI_LB;
   blens[1] = 1; disps[1] = 0;  types[1] = oldtype;
   blens[2] = 1; disps[2] = ub; types[2] = MPI_UB;
