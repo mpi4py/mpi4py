@@ -5,7 +5,7 @@
 #if MPI_VERSION < 6 && !PyMPI_SKIP_MPIULFM
 
 #if defined(MPICH_NAME) && (MPICH_NAME >= 3)
-#if MPICH_NUMVERSION >= 30200000 && 0
+#if MPICH_NUMVERSION >= 30200000 && 0 /* disabled */
 #define PyMPI_HAVE_MPIX_ERR_REVOKED 1
 #define PyMPI_HAVE_MPIX_ERR_PROC_FAILED 1
 #define PyMPI_HAVE_MPIX_ERR_PROC_FAILED_PENDING 1
@@ -13,7 +13,7 @@
 #define PyMPI_HAVE_MPIX_Comm_agree 1
 #define PyMPI_HAVE_MPIX_Comm_shrink 1
 #endif
-#if MPICH_NUMVERSION >= 40200000 && 0
+#if MPICH_NUMVERSION >= 40200000 && 0 /* disabled */
 #define PyMPI_HAVE_MPIX_Comm_get_failed 1
 #define PyMPI_HAVE_MPIX_Comm_ack_failed 1
 #define PyMPI_HAVE_MPIX_Comm_iagree 1
@@ -244,15 +244,41 @@ static int PyMPI_Comm_iagree(MPI_Comm comm, int *flag, MPI_Request *request)
   PyMPI_WEAK_CALL(MPIX_Comm_iagree, comm, flag, request);
 #endif
   {
-    int ierr, keyval, *ibuf;
-    MPI_Comm_copy_attr_function *copy_fn = MPI_COMM_NULL_COPY_FN;
-    MPI_Comm_delete_attr_function *free_fn = PyMPI_iagree_free_fn;
-    ierr = MPI_Comm_create_keyval(copy_fn, free_fn, &keyval, NULL);
+    int ierr, inter, *ibuf;
+    ierr = MPI_Comm_test_inter(comm, &inter);
     if (ierr != MPI_SUCCESS) return ierr;
-    ibuf = (int *) PyMPI_MALLOC(sizeof(int));
-    ierr = MPI_Comm_set_attr(comm, keyval, ibuf);
-    if (ierr != MPI_SUCCESS) return PyMPI_FREE(ibuf), ierr;
-    ibuf[0] = flag ? *flag : 0;
+    if (!inter) {
+      ibuf = (int *) MPI_IN_PLACE;
+    } else {
+      /*
+       * This fallback implementation has multiple issues:
+       *
+       * + PyMPI_iagree_free_fn frees ibuf (use-after-free if comm is
+       *   freed while the nonblocking request is pending) and calls
+       *   MPI_Comm_free_keyval() inside its own delete callback.
+       *
+       * + Repeated calls on a long-lived communicator leak one int
+       *   and one MPI keyval per call until the communicator is
+       *   freed.
+       */
+      int keyval = MPI_KEYVAL_INVALID;
+      MPI_Comm_copy_attr_function *copy_fn = MPI_COMM_NULL_COPY_FN;
+      MPI_Comm_delete_attr_function *free_fn = PyMPI_iagree_free_fn;
+      ibuf = (int *) PyMPI_MALLOC(sizeof(int));
+      if (ibuf == NULL) {
+        ierr = MPI_ERR_OTHER;
+        (void) MPI_Comm_call_errhandler(comm, ierr);
+        return ierr;
+      }
+      ibuf[0] = flag ? *flag : 0;
+      ierr = MPI_Comm_create_keyval(copy_fn, free_fn, &keyval, NULL);
+      if (ierr != MPI_SUCCESS) PyMPI_FREE(ibuf);
+      if (ierr != MPI_SUCCESS) return ierr;
+      ierr = MPI_Comm_set_attr(comm, keyval, ibuf);
+      if (ierr != MPI_SUCCESS) (void) MPI_Comm_free_keyval(&keyval);
+      if (ierr != MPI_SUCCESS) PyMPI_FREE(ibuf);
+      if (ierr != MPI_SUCCESS) return ierr;
+    }
     return MPI_Iallreduce_c(ibuf, flag, 1, MPI_INT, MPI_BAND, comm, request);
   }
 }
