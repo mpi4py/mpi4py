@@ -719,6 +719,13 @@ class Generator:
         fileobj.write(tail)
 
     LARGECNT_HEAD = """
+    #define PyMPICallError(ERRORCODE)                                \\
+      do {                                                           \\
+        ierr = (ERRORCODE);                                          \\
+        (void) MPI_Comm_call_errhandler(MPI_COMM_SELF, ierr);        \\
+        goto fn_exit;                                                \\
+      } while (0)                                                 /**/
+
     #define PyMPIAllocArray(dsttype, dst, len)                       \\
       do {                                                           \\
           size_t _m = (size_t) (len) * sizeof(dsttype);              \\
@@ -731,18 +738,11 @@ class Generator:
         (dst) = NULL; (void) (dst);                                  \\
       } while (0)                                                 /**/
 
-    #define PyMPICastError(ERRORCODE)                                \\
-      do {                                                           \\
-        ierr = (ERRORCODE);                                          \\
-        (void) MPI_Comm_call_errhandler(MPI_COMM_SELF, ierr);        \\
-        goto fn_exit;                                                \\
-      } while (0)                                                 /**/
-
     #define PyMPICastValue(dsttype, dst, srctype, src)               \\
       do {                                                           \\
         (dst) = (dsttype) (src);                                     \\
         if ((srctype) (dst) != (src))                                \\
-          PyMPICastError(MPI_ERR_ARG);                               \\
+          PyMPICallError(MPI_ERR_ARG);                               \\
       } while (0)                                                 /**/
 
     #define PyMPICastArray(dsttype, dst, srctype, src, len)          \\
@@ -752,12 +752,12 @@ class Generator:
           MPI_Aint _n = (MPI_Aint) (len), _i;                        \\
           PyMPIAllocArray(dsttype, dst, len);                        \\
           if ((dst) == NULL)                                         \\
-            PyMPICastError(MPI_ERR_OTHER);                           \\
+            PyMPICallError(MPI_ERR_OTHER);                           \\
           for (_i = 0; _i < _n; _i++) {                              \\
             (dst)[_i] = (dsttype) (src)[_i];                         \\
             if ((srctype) (dst)[_i] != (src)[_i]) {                  \\
               PyMPIFreeArray(dst);                                   \\
-              PyMPICastError(MPI_ERR_ARG);                           \\
+              PyMPICallError(MPI_ERR_ARG);                           \\
             }                                                        \\
           }                                                          \\
         }                                                            \\
@@ -777,11 +777,14 @@ class Generator:
       do {                                                           \\
         int _inter = 0;                                              \\
         ierr = MPI_Comm_test_inter(comm, &_inter);                   \\
-        if (_inter)                                                  \\
-          ierr = MPI_Comm_remote_size((comm), &(n));                 \\
-        else                                                         \\
-          ierr = MPI_Comm_size((comm), &(n));                        \\
         if (ierr != MPI_SUCCESS) goto fn_exit;                       \\
+        if (_inter) {                                                \\
+          ierr = MPI_Comm_remote_size((comm), &(n));                 \\
+          if (ierr != MPI_SUCCESS) goto fn_exit;                     \\
+        } else {                                                     \\
+          ierr = MPI_Comm_size((comm), &(n));                        \\
+          if (ierr != MPI_SUCCESS) goto fn_exit;                     \\
+        }                                                            \\
       } while (0)                                                 /**/
 
     #define PyMPICommLocalGroupSize(comm, n)                         \\
@@ -793,25 +796,29 @@ class Generator:
     #define PyMPICommNeighborCount(comm, ns, nr)                     \\
       do {                                                           \\
         int _topo = MPI_UNDEFINED;                                   \\
-        int _i, _n; (ns) = (nr) = 0;                                 \\
+        int _i = -1, _n = 0; (ns) = (nr) = 0;                        \\
         ierr = MPI_Topo_test((comm), &_topo);                        \\
         if (ierr != MPI_SUCCESS) goto fn_exit;                       \\
         if (_topo == MPI_UNDEFINED) {                                \\
           ierr = MPI_Comm_size((comm), &_n);                         \\
+          if (ierr != MPI_SUCCESS) goto fn_exit;                     \\
           (ns) = (nr) = _n;                                          \\
         } else if (_topo == MPI_CART) {                              \\
           ierr = MPI_Cartdim_get((comm), &_n);                       \\
+          if (ierr != MPI_SUCCESS) goto fn_exit;                     \\
           (ns) = (nr) = 2 * _n;                                      \\
         } else if (_topo == MPI_GRAPH) {                             \\
           ierr = MPI_Comm_rank((comm), &_i);                         \\
+          if (ierr != MPI_SUCCESS) goto fn_exit;                     \\
           ierr = MPI_Graph_neighbors_count(                          \\
                    (comm), _i, &_n);                                 \\
+          if (ierr != MPI_SUCCESS) goto fn_exit;                     \\
           (ns) = (nr) = _n;                                          \\
         } else if (_topo == MPI_DIST_GRAPH) {                        \\
           ierr = MPI_Dist_graph_neighbors_count(                     \\
                    (comm), &(nr), &(ns), &_i);                       \\
+          if (ierr != MPI_SUCCESS) goto fn_exit;                     \\
         }                                                            \\
-        if (ierr != MPI_SUCCESS) goto fn_exit;                       \\
       } while (0)                                                 /**/
 
     """
