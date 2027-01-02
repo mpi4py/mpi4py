@@ -1104,6 +1104,7 @@ class Generator:
                 rvalue = f"(({rtype})0)"
             rvalue = getattr(node, "cretv", rvalue)
             argsdecl, argscall = funcargs(node)
+            argscall = argscall or "/**/"
 
             pympi0 = f"{name}"
             pympi1 = f"_pympi_{name}"
@@ -1244,6 +1245,14 @@ class Generator:
             )
 
         if not std:
+            fileobj.write(
+                dedent("""
+                /*
+                 * The following MPI_Xxx_{c2f,f2c} conversion routines assume
+                 * `MPI_Fint` is `int` in both the MPICH and Open MPI ABIs
+                 */
+                """)
+            )
             for inode in intconv:
                 node = inode.dep_node
                 pympiname = f"_pympi__{node.name}"

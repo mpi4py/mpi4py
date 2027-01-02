@@ -142,6 +142,11 @@ PyMPI_LOCAL int _pympi_MPI_Type_create_f90_complex(int a0,int a1,MPI_Datatype* a
 
 #endif /* MPICH */
 
+/*
+ * The following MPI_Xxx_{c2f,f2c} conversion routines assume
+ * `MPI_Fint` is `int` in both the MPICH and Open MPI ABIs
+ */
+
 #undef MPI_Comm_c2f
 PyMPI_EXTERN int MPI_Comm_c2f(MPI_Comm a0);
 #ifdef MPICH
@@ -888,7 +893,7 @@ PyMPI_LOCAL int _pympi_MPI_Session_call_errhandler(MPI_Session a0,int a1) { _pym
 PyMPI_EXTERN int MPI_Buffer_flush(void);
 #endif
 #define _pympi__MPI_Buffer_flush(...) PyMPI_UNAVAILABLE("MPI_Buffer_flush")
-PyMPI_LOCAL int _pympi_MPI_Buffer_flush(void) { _pympi_CALL(MPI_Buffer_flush,); }
+PyMPI_LOCAL int _pympi_MPI_Buffer_flush(void) { _pympi_CALL(MPI_Buffer_flush,/**/); }
 #define MPI_Buffer_flush _pympi_MPI_Buffer_flush
 
 #undef MPI_Buffer_iflush
