@@ -603,7 +603,7 @@ typedef void *PyMPI_MPI_File;
 
 #ifndef PyMPI_HAVE_MPI_DISTRIBUTE_DFLT_DARG
 #undef  MPI_DISTRIBUTE_DFLT_DARG
-#define MPI_DISTRIBUTE_DFLT_DARG (4)
+#define MPI_DISTRIBUTE_DFLT_DARG (-1)
 #endif
 
 #ifndef PyMPI_HAVE_MPI_Type_create_darray

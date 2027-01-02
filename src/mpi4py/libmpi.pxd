@@ -161,10 +161,10 @@ cdef extern from "<mpi.h>" nogil:
     enum: MPI_ORDER_C               #:= 0  #@:= 12
     enum: MPI_ORDER_FORTRAN         #:= 1  #@:= 15
     int MPI_Type_create_subarray(int, int[], int[], int[], int, MPI_Datatype, MPI_Datatype*)
-    enum: MPI_DISTRIBUTE_NONE       #:= 0  #@:= 16
-    enum: MPI_DISTRIBUTE_BLOCK      #:= 1  #@:= 17
-    enum: MPI_DISTRIBUTE_CYCLIC     #:= 2  #@:= 18
-    enum: MPI_DISTRIBUTE_DFLT_DARG  #:= 4  #@:= 19
+    enum: MPI_DISTRIBUTE_NONE       #:=  0  #@:= 16
+    enum: MPI_DISTRIBUTE_BLOCK      #:=  1  #@:= 17
+    enum: MPI_DISTRIBUTE_CYCLIC     #:=  2  #@:= 18
+    enum: MPI_DISTRIBUTE_DFLT_DARG  #:= -1  #@:= 19
     int MPI_Type_create_darray(int, int, int, int[], int[], int[], int[], int, MPI_Datatype, MPI_Datatype*)
     int MPI_Type_create_hvector(int, int, MPI_Aint, MPI_Datatype, MPI_Datatype*)      #:= MPI_Type_hvector
     int MPI_Type_create_hindexed(int, int[], MPI_Aint[], MPI_Datatype, MPI_Datatype*) #:= MPI_Type_hindexed
